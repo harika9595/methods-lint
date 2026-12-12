@@ -6,3 +6,4 @@ build/
 dist/
 .venv/
 cellosaurus.txt
+.DS_Store

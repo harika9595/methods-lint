@@ -16,7 +16,7 @@ been measured yet, so treat every finding as a prompt to check, not a verdict.
 ## Install
 
 ```bash
-git clone <your repository URL>
+git clone https://github.com/harika9595/methods-lint.git
 cd methods-lint
 pip install -e ".[dev]"
 ```

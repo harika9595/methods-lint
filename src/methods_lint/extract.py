@@ -265,4 +265,5 @@ def load_document(path: Path, whole_document: bool = False) -> Document:
         sentences=split_sentences(body),
         methods_found=found,
         methods_heading=heading,
+        full_text=strip_references(text),
     )

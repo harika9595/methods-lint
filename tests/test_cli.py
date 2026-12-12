@@ -8,6 +8,7 @@ FIXTURES = Path(__file__).parent / "fixtures"
 
 PAPER = """Methods
 HEp-2 cells were cultured in RPMI. MCF-7 cells were cultured in DMEM.
+Cell lines were authenticated by STR profiling and tested for mycoplasma.
 Results
 Fine.
 """
@@ -36,7 +37,7 @@ def test_check_json(tmp_path, data_home, capsys):
 
 
 def test_clean_paper_exits_0(tmp_path, data_home, capsys):
-    path = write_paper(tmp_path, "Methods\nMCF-7 cells were cultured in DMEM.\n")
+    path = write_paper(tmp_path, "Methods\nMCF-7 cells were cultured in DMEM. They were authenticated and mycoplasma-free.\n")
     assert main([str(path)]) == 0
     assert "No findings." in capsys.readouterr().out
 
@@ -89,7 +90,7 @@ def test_rules_command(capsys):
 
 def test_report_says_how_much_was_checked(tmp_path, data_home, capsys):
     main([str(write_paper(tmp_path))])
-    assert "Checked the section headed 'Methods' (2 sentences)." in capsys.readouterr().out
+    assert "Checked the section headed 'Methods' (3 sentences)." in capsys.readouterr().out
 
 
 def test_options_may_come_before_the_file(tmp_path, data_home, capsys):

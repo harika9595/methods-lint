@@ -100,11 +100,54 @@ To add a program, database or supplier, see
 
 - It does not check that an RRID is the correct one for the resource.
 - It does not flag an antibody or cell line that is mentioned with no
-  supplier, catalogue number or repository at all. Reporting that missing
-  detail is the job of the planned ML003 rule.
+  supplier, catalogue number or repository at all. That missing detail is
+  not checked yet.
 
-## ML003: rigor-statements (planned)
+## ML003: rigor-statements
 
-Will report when the methods never mention randomisation, blinding,
-sample-size calculation, sex of animals or subjects, ethics approval, or cell
-line authentication and mycoplasma testing.
+**What it flags.** Statements about rigor that the paper never makes. Unlike
+the other rules, it reports what is absent.
+
+**Why it matters.** Without these statements a reader cannot judge the risk
+of bias (was allocation random, were assessors blinded), the basis of the
+group sizes, or whether the cells and approvals were in order.
+
+**How it decides.** It works in two steps.
+
+1. *What kind of study is it?* Judged from the methods section only, so that
+   animals or patients mentioned in the introduction do not count.
+2. *Is each required statement made anywhere in the paper?* Judged from the
+   whole paper without the reference list, because ethics statements often
+   sit in their own section at the end.
+
+| Study type | Recognised by, for example | Statements looked for |
+|---|---|---|
+| Animal experiments | "rats were obtained", "female BALB/c mice", "mice (n = 6)", "animal experiments" | Randomisation, blinding, how the sample size was decided, sex, ethical approval |
+| Human participants or samples | "patients were recruited", "informed consent", "samples were collected from patients" | Ethical approval, informed consent |
+| Cell culture | "cells were cultured", "cell line", "maintained in DMEM" | Cell line authentication, mycoplasma testing |
+
+Details:
+
+- A statement counts whether it is positive or negative. "Animals were not
+  randomised" is a report, and reporting is what is checked.
+- Randomisation must refer to animals, groups or participants. "Five random
+  fields were imaged" does not count.
+- Animal words that are not experiments are ignored: "goat anti-rabbit IgG",
+  "mouse monoclonal", "rat tail collagen".
+- A paper with no animals, people or cultures in its methods gets no ML003
+  findings.
+- Each finding quotes the sentence that showed the study type, so you can
+  see why the rule applied.
+
+**How to fix a finding.** Add the statement to the methods. For animal work
+the suggestions point to the matching ARRIVE 2.0 items.
+
+**What it does not do.**
+
+- It checks that a topic is mentioned, not that the statement is adequate.
+  "Mice were randomly divided" satisfies it without a method being given.
+- Authentication is asked for whenever cell culture is described. For
+  primary cells it does not apply in the same way; treat that finding as a
+  prompt.
+- If the methods section was not found and the whole document was checked,
+  study types can be picked up from the introduction or discussion.

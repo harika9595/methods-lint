@@ -21,6 +21,8 @@ class Document:
 
     ``text`` is the methods section when one was found, otherwise the whole
     manuscript (``methods_found`` is then False).
+    ``full_text`` is always the whole manuscript, for rules that need to know
+    whether something is stated anywhere in the paper.
     """
 
     source: str
@@ -28,6 +30,7 @@ class Document:
     sentences: List[Sentence] = field(default_factory=list)
     methods_found: bool = True
     methods_heading: Optional[str] = None
+    full_text: str = ""  # the whole paper without its reference list
 
 
 @dataclass(frozen=True)

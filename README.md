@@ -4,14 +4,14 @@ An offline linter for the methods section of biomedical manuscripts. It reads
 a `.docx`, `.pdf`, `.txt` or `.md` file, finds the methods section and reports
 reporting problems with the sentence each one came from.
 
-**Status: pre-alpha.** Two rules work today. Precision and recall have not
+**Status: pre-alpha.** Three rules work today. Precision and recall have not
 been measured yet, so treat every finding as a prompt to check, not a verdict.
 
 | Rule | Name | What it flags | Status |
 |---|---|---|---|
 | ML001 | problematic-cell-line | Cell lines that Cellosaurus marks as misidentified or contaminated | Working |
 | ML002 | missing-rrid | Antibodies, cell lines, animal strains and software described without an RRID | Working |
-| ML003 | rigor-statements | No mention of randomisation, blinding, sample-size calculation, sex, ethics approval, or cell line authentication | Planned |
+| ML003 | rigor-statements | Rigor statements the paper never makes: randomisation, blinding, sample size, sex, ethics, consent, cell line authentication, mycoplasma testing | Working |
 
 ## Documentation
 
@@ -111,6 +111,21 @@ present:
 Each antibody is judged on its own description, so a sentence listing two
 antibodies with one RRID still flags the other. The rule does not yet check
 that an RRID is the correct one for the resource.
+
+## How ML003 decides
+
+The rule first works out from the methods what kind of study it is, then
+searches the whole paper for the statements that kind of study needs:
+
+- **Animal experiments:** randomisation, blinding, how the sample size was
+  decided, sex of the animals, ethical approval.
+- **Human participants or samples:** ethical approval, informed consent.
+- **Cell culture:** cell line authentication, mycoplasma testing.
+
+A statement counts whether positive or negative ("animals were not
+randomised" is a report). A computational paper with no animals, people or
+cultures gets no ML003 findings. The rule checks that a topic is mentioned,
+not that the statement is adequate.
 
 ## Known limits
 

@@ -20,15 +20,13 @@ To add a rule or fix a bug, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Status
 
-Pre-alpha. Two rules work:
+Pre-alpha. Three rules work:
 
 | Rule | Name | Flags |
 |---|---|---|
 | ML001 | problematic-cell-line | Cell lines that Cellosaurus marks as misidentified or contaminated |
 | ML002 | missing-rrid | Antibodies, cell lines, animal strains, software and databases described without an RRID |
-
-A third rule (ML003, missing rigor statements such as randomisation, blinding
-and sample-size calculation) is planned.
+| ML003 | rigor-statements | Rigor statements the paper never makes, such as randomisation, blinding, sample size, ethics, cell line authentication |
 
 Accuracy has not been measured yet. The rules have automated tests and have
 been tried on a small number of real papers, which is enough to find bugs but

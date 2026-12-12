@@ -51,6 +51,8 @@ def test_flags_missing_rrid(text, expected):
         # effects, not reagents
         "The compound showed anti-inflammatory and anti-cancer activity (Sigma).",
         "Slides were mounted in anti-fade medium (Invitrogen, cat. no. P36930).",
+        "A dental implant for Anti-Infection and enhanced osteoimmunomodulation (Merck).",
+        "The hydrogel showed anti-adhesion and anti-aging effects (Sigma, cat. no. 12345).",
         # generic mentions with nothing identifiable
         "Secondary antibodies were incubated for 1 h at room temperature.",
         "Cells were seeded at 5000 cells per well in 96-well plates.",
@@ -111,6 +113,7 @@ def test_supplier_before_antibody_is_still_flagged():
         ("The PPI network was obtained from the String database V11.5 (https://string-db.org/).", ["STRING"]),
         ("Docking was run in PyRx and poses were viewed in Discovery Studio.", ["Discovery Studio", "PyRx"]),
         ("Structures were downloaded from the Protein Data Bank and PubChem.", ["Protein Data Bank", "PubChem"]),
+        ("Ligands were prepared with the LigPrep module of Schr€odinger (Release 2020-4).", ["Schrödinger"]),
     ],
 )
 def test_flags_bioinformatics_tools_and_databases(text, expected):

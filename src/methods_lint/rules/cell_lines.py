@@ -36,6 +36,11 @@ class ProblematicCellLine(Rule):
 
     def available(self) -> Tuple[bool, str]:
         if self._index is None:
+            if data.index_is_outdated():
+                return False, (
+                    "cell line data was built by an older version; "
+                    "run `methods-lint update-data` to rebuild it"
+                )
             return False, "cell line data not installed; run `methods-lint update-data`"
         return True, ""
 
@@ -44,6 +49,7 @@ class ProblematicCellLine(Rule):
             return []
         names = self._index["names"]
         lines = self._index["lines"]
+        labels = self._index.get("labels", {})
         findings: List[Finding] = []
         seen = set()  # report each cell line once per document
 
@@ -61,6 +67,8 @@ class ProblematicCellLine(Rule):
                     if not hits:
                         continue
                     if not _plausible(surface, key, sentence.text, start, end):
+                        continue
+                    if not any(_aligned(surface, label) for label in labels.get(key, [surface])):
                         continue
                     for j in range(i, i + size):
                         used[j] = True
@@ -88,14 +96,54 @@ class ProblematicCellLine(Rule):
         return findings
 
 
+# "24 h", "10 mM", "5 min": a number and a unit, never a cell line.
+_QUANTITY = re.compile(
+    r"^\d+(?:[.,]\d+)?\s?(?:h|hr|hrs|hours?|min|mins|s|sec|d|days?|wk|w|weeks?|mo|y|"
+    r"g|mg|[μµu]g|ng|kg|ml|l|[μµu]l|mm|cm|m|nm|[μµu]m|mM|M|nM|[μµu]M|pM|kDa|Da|bp|kb|"
+    r"x|%|°C|C|K|V|W|Hz|rpm|U|IU|Gy|Pa|kPa|N|J)$",
+    re.IGNORECASE,
+)
+_CELLS_NEXT = re.compile(r"^\W{0,3}(?:\w+\W+)?(?:cells?|cell\s+lines?)\b", re.IGNORECASE)
+_CELL_LINE_BEFORE = re.compile(r"\bcell\s+lines?\W{0,3}$", re.IGNORECASE)
+
+
 def _plausible(surface: str, key: str, sentence: str, start: int, end: int) -> bool:
-    """Guard against names that collide with ordinary words or units."""
-    # Cell line names are written with capitals or digits; "wish" is a verb.
-    if surface.islower() and surface.isalpha():
+    """Guard against names that collide with ordinary words, units or codes."""
+    # Cell line names carry a capital letter: "wish", "be an" and "24 h" do not.
+    if not any(ch.isupper() for ch in surface):
         return False
-    # Short or purely alphabetic names (KB, WISH, Chang) need cell-culture context.
+    if _QUANTITY.match(surface):
+        return False
+    # Very short names (KB, H2) must sit right next to "cells" / "cell line".
+    if len(key) <= 3:
+        return bool(
+            _CELLS_NEXT.match(sentence[end:]) or _CELL_LINE_BEFORE.search(sentence[:start])
+        )
+    # Other short or purely alphabetic names (WISH, Chang) need context nearby.
     if len(key) <= 4 or key.isalpha():
         window = sentence[max(0, start - _CONTEXT_WINDOW) : end + _CONTEXT_WINDOW]
         outside = window.replace(surface, " ", 1)
         return bool(_CONTEXT.search(outside))
+    return True
+
+
+def _aligned(surface: str, label: str) -> bool:
+    """A space in the text is only allowed where the name has a separator.
+
+    "Hep 2" fits "HEp-2" and "Chang liver" fits "Chang Liver", but "be an"
+    does not fit "BEAN" and "24 h" does not fit "24H".
+    """
+    pieces = [data.normalize(piece) for piece in surface.split()]
+    if len(pieces) <= 1:
+        return True
+    boundaries = set()
+    position = 0
+    for chunk in re.split(r"[^A-Za-z0-9]+", label):
+        position += len(data.normalize(chunk))
+        boundaries.add(position)
+    position = 0
+    for piece in pieces[:-1]:
+        position += len(piece)
+        if position not in boundaries:
+            return False
     return True

@@ -51,6 +51,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="use a cellosaurus.txt you already downloaded instead of fetching it",
     )
     update.add_argument("--url", default=data.CELLOSAURUS_URL)
+    update.add_argument(
+        "--refresh",
+        action="store_true",
+        help="download Cellosaurus again even if a copy is already stored",
+    )
 
     sub.add_parser("rules", help="list the available rules")
     return parser
@@ -94,6 +99,9 @@ def cmd_update_data(args: argparse.Namespace) -> int:
         if not source.exists():
             print(f"methods-lint: file not found: {source}", file=sys.stderr)
             return 2
+    elif (data.data_dir() / "cellosaurus.txt").exists() and not args.refresh:
+        source = data.data_dir() / "cellosaurus.txt"
+        print(f"Using the copy already downloaded at {source} (pass --refresh to download again).")
     else:
         source = data.data_dir() / "cellosaurus.txt"
         print(f"Downloading {args.url} ...")
@@ -135,7 +143,7 @@ def cmd_rules(_: argparse.Namespace) -> int:
 def main(argv: Optional[List[str]] = None) -> int:
     argv = list(sys.argv[1:] if argv is None else argv)
     # `methods-lint paper.docx` is shorthand for `methods-lint check paper.docx`.
-    if argv and argv[0] not in _COMMANDS and not argv[0].startswith("-"):
+    if argv and argv[0] not in _COMMANDS and argv[0] not in ("-h", "--help", "--version"):
         argv.insert(0, "check")
     parser = build_parser()
     args = parser.parse_args(argv)

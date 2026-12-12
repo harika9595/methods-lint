@@ -37,7 +37,10 @@ from the Cellosaurus download page and run:
 methods-lint update-data --from-file path/to/cellosaurus.txt
 ```
 
-After this, checks run without a network connection. Read the Cellosaurus
+After this, checks run without a network connection. If a later version
+reports that the cell line data is from an older version, run
+`methods-lint update-data` again; it rebuilds the index from the copy already
+downloaded. Read the Cellosaurus
 licence terms before redistributing the file or the index.
 
 ## Use
@@ -70,10 +73,15 @@ always exit `0` on a successful run.
 
 - Names and synonyms are compared ignoring case, spaces and punctuation, so
   `Hep2`, `HEp 2` and `HEp-2` are the same name.
-- Short names (four characters or fewer) and purely alphabetic names such as
-  `KB`, `WISH` or `Chang` are only flagged when a cell-culture word (`cells`,
-  `cell line`, `monolayers`, `ATCC`, ...) appears within 60 characters.
-- All-lower-case words are never flagged, so the verb "wish" is ignored.
+- A match must contain a capital letter, so "wish" and "be an" are ignored,
+  and must not be a number with a unit, so "24 h" is not read as the line
+  `24H`.
+- A space in the text is accepted only where the name has a separator:
+  `Hep 2` fits `HEp-2`, but `be an` does not fit `BEAN`.
+- Very short names (three characters or fewer, such as `KB`) are flagged only
+  when directly followed by `cells` or `cell line`. Other short or purely
+  alphabetic names such as `WISH` or `Chang` need a cell-culture word
+  (`cells`, `monolayers`, `ATCC`, ...) within 60 characters.
 - Each cell line is reported once per document.
 
 ## How ML002 decides
@@ -102,9 +110,10 @@ that an RRID is the correct one for the resource.
 
 - The methods section is located by its heading. If none is found, the whole
   document is checked and the report says so.
-- PDF text extraction loses layout. Lines broken by the page layout are
-  re-joined, but two-column PDFs, tables and captions can still produce
-  garbled sentences. Prefer `.docx` when you have it.
+- PDF text extraction loses layout. Two extraction libraries are used
+  (pypdf first, pdfminer when pypdf runs words together) and broken lines are
+  re-joined, but two-column pages, tables and figure captions can still
+  produce garbled or misplaced sentences. Prefer `.docx` when you have it.
 - With `--whole-document`, the reference list is left out so that titles of
   cited papers are not checked.
 - The Cellosaurus parser has been tested against a hand-written sample in the

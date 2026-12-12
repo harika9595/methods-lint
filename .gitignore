@@ -7,3 +7,10 @@ dist/
 .venv/
 cellosaurus.txt
 .DS_Store
+
+# local test material: never upload papers or reports
+papers/
+*.pdf
+*.docx
+report.md
+report.json

@@ -1,6 +1,7 @@
 from methods_lint.extract import (
     find_methods,
     load_document,
+    _spacing_ok,
     reflow,
     split_sentences,
     strip_references,
@@ -165,3 +166,16 @@ def test_whole_document_mode_skips_reference_list(tmp_path):
 def test_reflow_does_not_break_at_a_colon():
     raw = "The proteins include POLK (UniProt:\nA0A0G2K4L7) and TACR2."
     assert reflow(raw) == "The proteins include POLK (UniProt: A0A0G2K4L7) and TACR2."
+
+
+def test_reflow_collapses_runs_of_spaces():
+    raw = "The  ChEMBL  database  was\nutilized  to  identify  targets."
+    assert reflow(raw) == "The ChEMBL database was utilized to identify targets."
+
+
+def test_spacing_check_detects_glued_words():
+    good = "Cells were cultured in DMEM and treated for 24 h. " * 20
+    glued = "experimentalsectionsynthesisofnanoflowers andcellcultureconditionsweredescribed " * 10
+    assert _spacing_ok(good)
+    assert not _spacing_ok(glued)
+    assert not _spacing_ok("   ")

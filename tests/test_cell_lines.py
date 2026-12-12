@@ -13,8 +13,8 @@ def lint(text, index):
 
 def test_index_holds_only_problematic_lines(sample_index):
     names = {line["name"] for line in sample_index["lines"]}
-    assert names == {"HEp-2", "KB", "WISH", "Chang Liver", "Intestine 407"}
-    assert sample_index["entries_scanned"] == 7
+    assert names == {"HEp-2", "KB", "WISH", "Chang Liver", "Intestine 407", "SCLC-24H", "TESTLINE-9"}
+    assert sample_index["entries_scanned"] == 9
     assert sample_index["source_version"] == "0.test"
     assert "Contaminated" in sample_index["lines"][0]["problem"]
 
@@ -33,6 +33,8 @@ def test_normalize():
         ("Chang liver cells were treated for 24 h.", "Chang Liver"),
         ("Bacterial invasion was measured in Int-407 monolayers.", "Intestine 407"),
         ("We used the human line INT 407 for adhesion assays.", "Intestine 407"),
+        ("SCLC-24H cells were grown in RPMI.", "SCLC-24H"),
+        ("H2 cells were used as a control.", "TESTLINE-9"),
     ],
 )
 def test_flags_problematic_lines(sample_index, text, expected):
@@ -53,6 +55,11 @@ def test_flags_problematic_lines(sample_index, text, expected):
         "We wish to thank the cells facility.",              # lower-case verb
         "Data were analysed as described by Chang et al.",   # author name
         "The sample was diluted 1:407 in buffer.",           # bare number
+        "Rat BMSCs were initially cultured in 24-well cell plates for 24 h.",   # time, not "24H"
+        "Cells were incubated for 24 H before lysis.",                          # time in capitals
+        "It has the capacity to be an excellent drug for RAW264.7 cells.",      # words, not "BEAN"
+        "Be an early adopter of authenticated cells.",                          # sentence-initial words
+        "Cells were treated with H2 O2 and then washed; H2 gas was not used.",  # chemistry, not line "H2"
     ],
 )
 def test_ignores_non_matches(sample_index, text):

@@ -30,7 +30,11 @@ _ANTIBODY = re.compile(
 _ANTI_ADJECTIVE = re.compile(
     r"^anti-\S*(?:ory|ive|otic|genic|bial|erial|oxidants?|cancer|tumou?r|"
     r"tumou?ral|fade|viral|fungal|static|mitotic|diabetic|malarial|"
-    r"parasitic|neoplastic|coagulants?|biotics?|sense)$",
+    r"parasitic|neoplastic|coagulants?|biotics?|sense|"
+    r"\w*(?:tion|sion|osis|esis|ity|ing|ence|ance|ment|ism|oma)|"
+    r"infectives?|bacteria|biofilms?|fouling|ag(?:e)?ing|obesity|"
+    r"hypertensives?|depressants?|convulsants?|arthritic|allergic|"
+    r"thrombotic|fibrotic|osteoporotic|resorptive|adhesive|corrosive)$",
     re.IGNORECASE,
 )
 _VENDOR = re.compile(
@@ -105,7 +109,7 @@ _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("CompuSyn", re.compile(r"\bCompuSyn\b", re.IGNORECASE)),
     ("Discovery Studio", re.compile(r"\bDiscovery\s+Studio\b")),
     ("PyRx", re.compile(r"\bPyRx\b")),
-    ("Schrödinger", re.compile(r"\bSchr[öo]dinger\b")),
+    ("Schrödinger", re.compile(r"\bSchr(?:ö|o\u0308|[€¨]?o)dinger\b")),
     ("UCSF Chimera", re.compile(r"\bUCSF\s+Chimera(?:X)?\b|\bChimeraX\b")),
     ("VMD", re.compile(r"\bVMD\b")),
     ("AMBER", re.compile(r"\bAMBER\s*(?:\d|software|package|force|tools?)|\bAmberTools\b")),

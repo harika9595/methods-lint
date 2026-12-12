@@ -66,7 +66,7 @@ def test_update_data_from_file(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("METHODS_LINT_DATA", str(tmp_path / "data"))
     code = main(["update-data", "--from-file", str(FIXTURES / "cellosaurus_sample.txt")])
     assert code == 0
-    assert "Indexed 5 problematic cell lines out of 7 entries" in capsys.readouterr().out
+    assert "Indexed 7 problematic cell lines out of 9 entries" in capsys.readouterr().out
     assert data.load_index() is not None
 
 
@@ -90,3 +90,30 @@ def test_rules_command(capsys):
 def test_report_says_how_much_was_checked(tmp_path, data_home, capsys):
     main([str(write_paper(tmp_path))])
     assert "Checked the section headed 'Methods' (2 sentences)." in capsys.readouterr().out
+
+
+def test_options_may_come_before_the_file(tmp_path, data_home, capsys):
+    report = tmp_path / "r.md"
+    code = main(["-f", "markdown", "-o", str(report), "--exit-zero", str(write_paper(tmp_path))])
+    assert code == 0
+    assert "ML001" in report.read_text(encoding="utf-8")
+
+
+def test_outdated_index_asks_for_rebuild(tmp_path, monkeypatch, capsys, sample_index):
+    monkeypatch.setenv("METHODS_LINT_DATA", str(tmp_path / "data"))
+    old = dict(sample_index, format=1)
+    data.write_index(old)
+    main([str(write_paper(tmp_path))])
+    assert "older version" in capsys.readouterr().out
+
+
+def test_update_data_reuses_existing_download(tmp_path, monkeypatch, capsys):
+    home = tmp_path / "data"
+    home.mkdir()
+    (home / "cellosaurus.txt").write_text(
+        (FIXTURES / "cellosaurus_sample.txt").read_text(encoding="utf-8"), encoding="utf-8"
+    )
+    monkeypatch.setenv("METHODS_LINT_DATA", str(home))
+    assert main(["update-data"]) == 0
+    out = capsys.readouterr().out
+    assert "Using the copy already downloaded" in out and "Indexed 7" in out

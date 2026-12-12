@@ -10,7 +10,7 @@ from .model import Document, Sentence
 
 # Headings that open a methods section.
 _METHODS_HEADING = re.compile(
-    r"""^\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?   # numbering: "2." / "2.1" / "2 |" / "II."
+    r"""^\s*[^\w\s]{0,3}\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?   # "2." / "2.1" / "2 |" / "II." / leading symbol
         (?:
             materials?\s+(?:and|&)\s+methods? |
             methods?\s+(?:and|&)\s+materials? |
@@ -26,7 +26,7 @@ _METHODS_HEADING = re.compile(
 
 # Headings that close it.
 _NEXT_HEADING = re.compile(
-    r"""^\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?
+    r"""^\s*[^\w\s]{0,3}\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?
         (?:
             results?(?:\s+(?:and|&)\s+discussion)? |
             discussion | conclusions? | acknowledge?ments? | references? |
@@ -48,7 +48,7 @@ _ABBREVIATIONS = {
 }
 
 _REFERENCES_HEADING = re.compile(
-    r"^\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?"
+    r"^\s*[^\w\s]{0,3}\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?"
     r"(?:references?|bibliography|literature\s+cited|works\s+cited)\s*[:.]?\s*$",
     re.IGNORECASE,
 )
@@ -68,7 +68,10 @@ def _is_heading(line: str, pattern) -> bool:
     return first_letter.isupper()
 
 
-_SENTENCE_BREAK = re.compile(r"[.!?][\"')\]]*\s+(?=[A-Z0-9(\[\"'])")
+_SENTENCE_BREAK = re.compile(
+    r"[.!?][\"')\]]*\s+(?=[A-Z0-9(\[\"'])"
+    r"|(?<![\d.])\.\d{1,3}(?:[,\u2212\u2013-]\d{1,3})*\s+(?=[A-Z])"  # "...processes.47 The"
+)
 
 
 def read_text(path: Path) -> str:
@@ -97,11 +100,30 @@ def _read_docx(path: Path) -> str:
 
 
 def _read_pdf(path: Path) -> str:
+    """Extract text with pypdf, falling back to pdfminer when words are glued.
+
+    Neither library wins on every PDF. pypdf follows the reading order of
+    two-column pages well but drops the spaces between words in some
+    layouts ("EXPERIMENTALSECTION"); pdfminer keeps the spaces but can
+    misplace paragraphs. So pypdf goes first and its output is checked.
+    """
     from pypdf import PdfReader
 
     reader = PdfReader(str(path))
     raw = "\n".join((page.extract_text() or "") for page in reader.pages)
+    if not _spacing_ok(raw):
+        from pdfminer.high_level import extract_text
+
+        raw = extract_text(str(path)).replace("\x0c", "\n")
     return reflow(raw)
+
+
+def _spacing_ok(raw: str) -> bool:
+    """False if the text is empty or has many words run together."""
+    if not raw.strip():
+        return False
+    glued = len(re.findall(r"[a-z]{25,}", raw))
+    return glued <= 5
 
 
 def reflow(text: str) -> str:
@@ -116,7 +138,8 @@ def reflow(text: str) -> str:
     out = []
     buffer = ""
     for i, line in enumerate(lines):
-        current = line.strip()
+        # Justified text comes out of a PDF with runs of spaces between words.
+        current = re.sub(r"[ \t\u00a0]+", " ", line).strip()
         if not current:
             if buffer:
                 out.append(buffer)
@@ -131,9 +154,9 @@ def reflow(text: str) -> str:
             continue
         if not buffer:
             buffer = current
-        elif buffer.endswith("-") and current[:1].islower():
+        elif buffer.endswith(("-", "\u2010")) and current[:1].islower():
             buffer = buffer[:-1] + current
-        elif buffer.endswith("-"):
+        elif buffer.endswith(("-", "\u2010", "\u2011", "\u2212")):
             buffer = buffer + current
         else:
             buffer = buffer + " " + current

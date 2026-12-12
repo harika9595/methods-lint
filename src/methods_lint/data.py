@@ -18,7 +18,7 @@ from typing import Dict, Iterable, Iterator, List, Optional
 
 CELLOSAURUS_URL = "https://ftp.expasy.org/databases/cellosaurus/cellosaurus.txt"
 INDEX_NAME = "problematic_cell_lines.json"
-INDEX_FORMAT = 1
+INDEX_FORMAT = 2
 
 _PROBLEMATIC = re.compile(r"^Problematic cell line:\s*(.*)$", re.IGNORECASE)
 
@@ -90,6 +90,7 @@ def build_index(source: Path) -> dict:
         version = cellosaurus_version(fh)
 
     names: Dict[str, List[int]] = {}
+    labels: Dict[str, List[str]] = {}
     lines: List[dict] = []
     total = 0
     with source.open(encoding="utf-8", errors="replace") as fh:
@@ -117,6 +118,9 @@ def build_index(source: Path) -> dict:
                 bucket = names.setdefault(key, [])
                 if idx not in bucket:
                     bucket.append(idx)
+                spellings = labels.setdefault(key, [])
+                if label not in spellings:
+                    spellings.append(label)
 
     return {
         "format": INDEX_FORMAT,
@@ -126,6 +130,7 @@ def build_index(source: Path) -> dict:
         "entries_scanned": total,
         "lines": lines,
         "names": names,
+        "labels": labels,
     }
 
 
@@ -137,7 +142,7 @@ def write_index(index: dict, path: Optional[Path] = None) -> Path:
 
 
 def load_index(path: Optional[Path] = None) -> Optional[dict]:
-    """Return the index, or None if it has not been built yet."""
+    """Return the index, or None if it is missing or from an older version."""
     path = path or index_path()
     if not path.exists():
         return None
@@ -145,6 +150,17 @@ def load_index(path: Optional[Path] = None) -> Optional[dict]:
     if index.get("format") != INDEX_FORMAT:
         return None
     return index
+
+
+def index_is_outdated(path: Optional[Path] = None) -> bool:
+    """True if an index file exists but was built by an older version."""
+    path = path or index_path()
+    if not path.exists():
+        return False
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("format") != INDEX_FORMAT
+    except ValueError:
+        return True
 
 
 def download_cellosaurus(dest: Path, url: str = CELLOSAURUS_URL) -> Path:

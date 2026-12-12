@@ -47,3 +47,15 @@ AC   CVCL_T007
 SY   MCF 7; MCF7; Michigan Cancer Foundation-7
 CA   Cancer cell line
 //
+ID   SCLC-24H
+AC   CVCL_T008
+SY   24H; SCLC24H
+CC   Problematic cell line: Contaminated. Shown to be a derivative of another line.
+CA   Cancer cell line
+//
+ID   TESTLINE-9
+AC   CVCL_T009
+SY   BEAN; H2
+CC   Problematic cell line: Probably contaminated.
+CA   Finite cell line
+//

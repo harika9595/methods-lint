@@ -10,7 +10,7 @@ from .model import Document, Sentence
 
 # Headings that open a methods section.
 _METHODS_HEADING = re.compile(
-    r"""^\s*(?:\d+(?:\.\d+)*\.?\s+)?           # optional numbering: "2." / "2.1"
+    r"""^\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?   # numbering: "2." / "2.1" / "2 |" / "II."
         (?:
             materials?\s+(?:and|&)\s+methods? |
             methods?\s+(?:and|&)\s+materials? |
@@ -26,7 +26,7 @@ _METHODS_HEADING = re.compile(
 
 # Headings that close it.
 _NEXT_HEADING = re.compile(
-    r"""^\s*(?:\d+(?:\.\d+)*\.?\s+)?
+    r"""^\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?
         (?:
             results?(?:\s+(?:and|&)\s+discussion)? |
             discussion | conclusions? | acknowledge?ments? | references? |
@@ -46,6 +46,27 @@ _ABBREVIATIONS = {
     "vs.", "approx.", "ca.", "cf.", "inc.", "ltd.", "co.", "corp.", "dr.",
     "prof.", "st.", "ref.", "refs.", "eq.", "eqs.", "sp.", "spp.", "vol.",
 }
+
+_REFERENCES_HEADING = re.compile(
+    r"^\s*(?:(?:\d+(?:\.\d+)*|[IVX]+)\s*[.|:]?\s+)?"
+    r"(?:references?|bibliography|literature\s+cited|works\s+cited)\s*[:.]?\s*$",
+    re.IGNORECASE,
+)
+
+
+def _is_heading(line: str, pattern) -> bool:
+    """True if the line is a section heading matching ``pattern``.
+
+    A heading is short and starts with a capital letter or a number. The
+    capital rule stops a wrapped title ("... and computational / methods")
+    from being read as a heading.
+    """
+    stripped = line.strip()
+    if not stripped or len(stripped) > 60 or not pattern.match(line):
+        return False
+    first_letter = next((c for c in stripped if c.isalpha()), "")
+    return first_letter.isupper()
+
 
 _SENTENCE_BREAK = re.compile(r"[.!?][\"')\]]*\s+(?=[A-Z0-9(\[\"'])")
 
@@ -79,32 +100,98 @@ def _read_pdf(path: Path) -> str:
     from pypdf import PdfReader
 
     reader = PdfReader(str(path))
-    return "\n".join((page.extract_text() or "") for page in reader.pages)
+    raw = "\n".join((page.extract_text() or "") for page in reader.pages)
+    return reflow(raw)
+
+
+def reflow(text: str) -> str:
+    """Join lines that a PDF's page layout broke in mid-sentence.
+
+    A line is joined to the next one unless it ends a sentence, is blank, or
+    either line is a section heading. A word split by a hyphen at the line
+    end is put back together ("computa-" + "tional"); a hyphen before a
+    capital or a digit is kept ("HEp-" + "2", "anti-" + "Bax").
+    """
+    lines = text.splitlines()
+    out = []
+    buffer = ""
+    for i, line in enumerate(lines):
+        current = line.strip()
+        if not current:
+            if buffer:
+                out.append(buffer)
+                buffer = ""
+            out.append("")
+            continue
+        if _any_heading(current):
+            if buffer:
+                out.append(buffer)
+                buffer = ""
+            out.append(current)
+            continue
+        if not buffer:
+            buffer = current
+        elif buffer.endswith("-") and current[:1].islower():
+            buffer = buffer[:-1] + current
+        elif buffer.endswith("-"):
+            buffer = buffer + current
+        else:
+            buffer = buffer + " " + current
+        if buffer.endswith((".", "!", "?", ":", ".)", '."', ".]")):
+            out.append(buffer)
+            buffer = ""
+    if buffer:
+        out.append(buffer)
+    return "\n".join(out)
+
+
+def _any_heading(line: str) -> bool:
+    return (
+        _is_heading(line, _METHODS_HEADING)
+        or _is_heading(line, _NEXT_HEADING)
+        or _is_heading(line, _REFERENCES_HEADING)
+    )
+
+
+def strip_references(text: str) -> str:
+    """Drop the reference list, so cited titles are not linted.
+
+    Only a references heading in the second half of the text counts.
+    """
+    lines = text.splitlines(keepends=True)
+    position = 0
+    cut = None
+    for line in lines:
+        if position > len(text) / 2 and _is_heading(line, _REFERENCES_HEADING):
+            cut = position
+        position += len(line)
+    return text if cut is None else text[:cut].rstrip()
 
 
 def find_methods(text: str) -> Tuple[str, Optional[str]]:
     """Return (methods_text, heading).
 
-    The methods section runs from the first methods heading to the next
-    top-level heading. If no heading is found, returns (text, None).
+    A methods section runs from a methods heading to the next top-level
+    heading. A paper can have several such headings (a structured abstract
+    has its own short "Methods" paragraph), so the longest section wins.
+    If no heading is found, returns (text, None).
     """
     lines = text.splitlines(keepends=True)
-    start_line = None
-    heading = None
+    best_body, best_heading = "", None
     for i, line in enumerate(lines):
-        if len(line.strip()) <= 60 and _METHODS_HEADING.match(line):
-            start_line = i
-            heading = line.strip()
-            break
-    if start_line is None:
+        if not _is_heading(line, _METHODS_HEADING):
+            continue
+        end_line = len(lines)
+        for j in range(i + 1, len(lines)):
+            if _is_heading(lines[j], _NEXT_HEADING):
+                end_line = j
+                break
+        body = "".join(lines[i + 1 : end_line]).strip()
+        if best_heading is None or len(body) > len(best_body):
+            best_body, best_heading = body, line.strip()
+    if best_heading is None:
         return text, None
-
-    end_line = len(lines)
-    for j in range(start_line + 1, len(lines)):
-        if len(lines[j].strip()) <= 60 and _NEXT_HEADING.match(lines[j]):
-            end_line = j
-            break
-    return "".join(lines[start_line + 1 : end_line]).strip(), heading
+    return best_body, best_heading
 
 
 def split_sentences(text: str) -> List[Sentence]:
@@ -143,10 +230,12 @@ def load_document(path: Path, whole_document: bool = False) -> Document:
     """Read a file and return the Document that rules will check."""
     text = read_text(path)
     if whole_document:
-        body, heading, found = text, None, True
+        body, heading, found = strip_references(text), None, True
     else:
         body, heading = find_methods(text)
         found = heading is not None
+        if not found:
+            body = strip_references(body)
     return Document(
         source=str(path),
         text=body,

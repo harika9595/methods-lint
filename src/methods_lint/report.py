@@ -13,10 +13,16 @@ Skipped = Sequence[Tuple[str, str, str]]  # (rule id, rule name, reason)
 
 def _notes(doc: Document, skipped: Skipped) -> List[str]:
     notes = []
+    n = len(doc.sentences)
+    count = f"{n} sentence{'s' if n != 1 else ''}"
     if not doc.methods_found:
         notes.append(
-            "No methods heading found, so the whole document was checked."
+            f"No methods heading found, so the whole document was checked ({count})."
         )
+    elif doc.methods_heading:
+        notes.append(f"Checked the section headed '{doc.methods_heading}' ({count}).")
+    else:
+        notes.append(f"Checked the whole document ({count}).")
     for rule_id, name, reason in skipped:
         notes.append(f"{rule_id} {name} skipped: {reason}.")
     return notes
@@ -51,6 +57,7 @@ def as_json(doc: Document, findings: Sequence[Finding], skipped: Skipped = ()) -
         "source": doc.source,
         "methods_found": doc.methods_found,
         "methods_heading": doc.methods_heading,
+        "sentences_checked": len(doc.sentences),
         "skipped_rules": [
             {"rule_id": i, "rule_name": n, "reason": r} for i, n, r in skipped
         ],

@@ -85,3 +85,8 @@ def test_unknown_rule_and_missing_file(tmp_path, data_home, capsys):
 def test_rules_command(capsys):
     assert main(["rules"]) == 0
     assert "ML001  problematic-cell-line" in capsys.readouterr().out
+
+
+def test_report_says_how_much_was_checked(tmp_path, data_home, capsys):
+    main([str(write_paper(tmp_path))])
+    assert "Checked the section headed 'Methods' (2 sentences)." in capsys.readouterr().out

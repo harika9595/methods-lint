@@ -1,7 +1,7 @@
 """ML002: research resources described without an RRID.
 
 Four kinds of resource are checked: antibodies, cell lines, organisms and
-software. To keep false positives low, a resource is only flagged when the
+software and databases. To keep false positives low, a resource is only flagged when the
 sentence carries a clear cue that a specific, identifiable resource is being
 described (a supplier, a catalogue number, a repository, a named program).
 """
@@ -103,6 +103,58 @@ _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("SnapGene", re.compile(r"\bSnapGene\b", re.IGNORECASE)),
     ("BioRender", re.compile(r"\bBioRender\b", re.IGNORECASE)),
     ("CompuSyn", re.compile(r"\bCompuSyn\b", re.IGNORECASE)),
+    ("Discovery Studio", re.compile(r"\bDiscovery\s+Studio\b")),
+    ("PyRx", re.compile(r"\bPyRx\b")),
+    ("Schrödinger", re.compile(r"\bSchr[öo]dinger\b")),
+    ("UCSF Chimera", re.compile(r"\bUCSF\s+Chimera(?:X)?\b|\bChimeraX\b")),
+    ("VMD", re.compile(r"\bVMD\b")),
+    ("AMBER", re.compile(r"\bAMBER\s*(?:\d|software|package|force|tools?)|\bAmberTools\b")),
+    ("Open Babel", re.compile(r"\bOpen\s?Babel\b", re.IGNORECASE)),
+    ("ChemDraw", re.compile(r"\bChemDraw\b", re.IGNORECASE)),
+    ("LigPlot", re.compile(r"\bLigPlot\+?", re.IGNORECASE)),
+    ("Bioconductor", re.compile(r"\bBioconductor\b")),
+    ("clusterProfiler", re.compile(r"\bclusterProfiler\b")),
+    ("ggplot2", re.compile(r"\bggplot2\b")),
+    ("limma", re.compile(r"\blimma\s+(?:package|R\b|v(?:ersion)?)|\bthe\s+limma\b")),
+    ("DESeq2", re.compile(r"\bDESeq2\b")),
+    ("edgeR", re.compile(r"\bedgeR\b")),
+    ("Seurat", re.compile(r"\bSeurat\s+(?:package|R\b|v(?:ersion)?|\(|object)|\bthe\s+Seurat\b")),
+]
+
+# Databases and web tools. Common words (STRING, DAVID) need context.
+_DATABASES: List[Tuple[str, Pattern[str]]] = [
+    ("STRING", re.compile(r"\bSTRING\s*(?:database|db\b|v(?:ersion)?\.?\s*\d|\d|\(|platform|tool|online|server|web|network\s+(?:was|were|database))|\bString\s+(?:database|db\b|v(?:ersion)?\.?\s*\d)")),
+    ("DAVID", re.compile(r"\bDAVID\s*(?:database|tool|bioinformatics|v(?:ersion)?\.?\s*\d|\d|\(|online|functional|platform|server|web|knowledge)")),
+    ("STITCH", re.compile(r"\bSTITCH\s*(?:database|db\b|v(?:ersion)?\.?\s*\d|\d|\(|platform|tool|server)")),
+    ("GeneCards", re.compile(r"\bGeneCards\b")),
+    ("SwissTargetPrediction", re.compile(r"\bSwiss\s?Target\s?Prediction\b")),
+    ("SwissADME", re.compile(r"\bSwissADME\b")),
+    ("SwissDock", re.compile(r"\bSwissDock\b")),
+    ("KEGG", re.compile(r"\bKEGG\b|\bKyoto\s+Encyclopedia\s+of\s+Genes\s+and\s+Genomes\b")),
+    ("UniProt", re.compile(r"\bUniProt(?:KB)?\b")),
+    ("PubChem", re.compile(r"\bPubChem\b")),
+    ("DrugBank", re.compile(r"\bDrugBank\b")),
+    ("ChEMBL", re.compile(r"\bChEMBL\b")),
+    ("BindingDB", re.compile(r"\bBindingDB\b")),
+    ("Protein Data Bank", re.compile(r"\bProtein\s+Data\s+Bank\b|\bRCSB(?:\s+PDB)?\b")),
+    ("cBioPortal", re.compile(r"\bcBioPortal\b")),
+    ("GEPIA", re.compile(r"\bGEPIA\d?\b")),
+    ("UALCAN", re.compile(r"\bUALCAN\b")),
+    ("Kaplan-Meier Plotter", re.compile(r"\bKaplan[- ]Meier\s+[Pp]lotter\b|\bKM\s+[Pp]lotter\b")),
+    ("Human Protein Atlas", re.compile(r"\bHuman\s+Protein\s+Atlas\b")),
+    ("Gene Expression Omnibus", re.compile(r"\bGene\s+Expression\s+Omnibus\b")),
+    ("DisGeNET", re.compile(r"\bDisGeNET\b")),
+    ("OMIM", re.compile(r"\bOMIM\b|\bOnline\s+Mendelian\s+Inheritance\s+in\s+Man\b")),
+    ("Therapeutic Target Database", re.compile(r"\bTherapeutic\s+Target\s+Database\b")),
+    ("TCMSP", re.compile(r"\bTCMSP\b")),
+    ("PharmMapper", re.compile(r"\bPharmMapper\b")),
+    ("Metascape", re.compile(r"\bMetascape\b")),
+    ("Enrichr", re.compile(r"\bEnrichr\b")),
+    ("ShinyGO", re.compile(r"\bShinyGO\b")),
+    ("pkCSM", re.compile(r"\bpkCSM\b")),
+    ("ProTox", re.compile(r"\bProTox(?:-(?:II|3\.0|\d))?\b")),
+    ("Venny", re.compile(r"\bVenny\b")),
+    ("CB-Dock", re.compile(r"\bCB-Dock\d?\b")),
 ]
 
 _FIX_ANTIBODY = (
@@ -118,8 +170,8 @@ _FIX_ORGANISM = (
     "for example (RRID:IMSR_JAX:...)."
 )
 _FIX_SOFTWARE = (
-    "Search for the program at https://rrid.site; if it is registered, add "
-    "its identifier with the version, for example (RRID:SCR_...)."
+    "Search for it at https://rrid.site; if it is registered, add its "
+    "identifier with the version used, for example (RRID:SCR_...)."
 )
 
 
@@ -138,7 +190,8 @@ class MissingRRID(Rule):
             findings.extend(self._antibody(sentence))
             findings.extend(self._cell_line(sentence))
             findings.extend(self._organism(sentence))
-        findings.extend(self._software(doc))
+        findings.extend(self._named(doc, "Software", _SOFTWARE))
+        findings.extend(self._named(doc, "Database or web tool", _DATABASES))
         return findings
 
     def _antibody(self, sentence: Sentence) -> List[Finding]:
@@ -189,10 +242,11 @@ class MissingRRID(Rule):
         return [self._make("Animal strain", strain, sentence, _FIX_ORGANISM,
                            what="Animal strain ({match}) and supplier given")]
 
-    def _software(self, doc: Document) -> List[Finding]:
-        """One finding per program, and only if no mention of it has an RRID."""
+    def _named(self, doc: Document, kind: str, catalogue) -> List[Finding]:
+        """One finding per program or database, and only if none of its
+        mentions in the document carries an RRID."""
         findings: List[Finding] = []
-        for display, pattern in _SOFTWARE:
+        for display, pattern in catalogue:
             first = None
             identified = False
             for sentence in doc.sentences:
@@ -209,7 +263,7 @@ class MissingRRID(Rule):
             sentence, m = first
             findings.append(
                 self.finding(
-                    f"Software ({display}) named without an RRID.",
+                    f"{kind} ({display}) named without an RRID.",
                     sentence=sentence.text,
                     start=sentence.start + m.start(),
                     end=sentence.start + m.end(),

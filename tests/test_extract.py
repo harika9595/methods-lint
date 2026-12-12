@@ -1,4 +1,10 @@
-from methods_lint.extract import find_methods, load_document, split_sentences
+from methods_lint.extract import (
+    find_methods,
+    load_document,
+    reflow,
+    split_sentences,
+    strip_references,
+)
 
 MANUSCRIPT = """Title of the paper
 
@@ -79,3 +85,78 @@ def test_load_document_docx(tmp_path):
     doc = load_document(path)
     assert doc.methods_found
     assert [s.text for s in doc.sentences] == ["HEp-2 cells were cultured in RPMI."]
+
+
+def test_structured_abstract_does_not_hide_the_real_methods():
+    text = """Abstract
+Background
+Something is unknown.
+Methods
+We used network pharmacology.
+Results
+Targets were found.
+
+1 | INTRODUCTION
+Long introduction.
+
+2 | MATERIALS AND METHODS
+Targets were collected from public databases. Networks were drawn in Cytoscape.
+Docking was performed with AutoDock Vina.
+
+3 | RESULTS
+Many targets.
+"""
+    body, heading = find_methods(text)
+    assert heading == "2 | MATERIALS AND METHODS"
+    assert "AutoDock Vina" in body
+    assert "network pharmacology" not in body
+
+
+def test_wrapped_title_word_is_not_a_heading():
+    text = """Tracing pathways using bioinformatics tools and computational
+methods
+Abstract
+Short abstract.
+Materials and Methods
+Real methods text about docking.
+Results
+Findings.
+"""
+    body, heading = find_methods(text)
+    assert heading == "Materials and Methods"
+    assert body == "Real methods text about docking."
+
+
+def test_reflow_joins_wrapped_lines():
+    raw = """Materials and Methods
+HEp-2 cells were obtained from
+ATCC and cultured in DMEM. Membranes were probed with anti-
+Bax (Abcam, ab32503) and visua-
+lised by chemiluminescence.
+Results
+Done."""
+    assert reflow(raw).splitlines() == [
+        "Materials and Methods",
+        "HEp-2 cells were obtained from ATCC and cultured in DMEM. "
+        "Membranes were probed with anti-Bax (Abcam, ab32503) and "
+        "visualised by chemiluminescence.",
+        "Results",
+        "Done.",
+    ]
+
+
+def test_strip_references_only_cuts_a_late_reference_list():
+    text = "Intro text. " * 40 + "\nReferences\n1. Tea catechins in KB-C2 cells.\n"
+    assert "KB-C2" not in strip_references(text)
+    early = "References\n" + "Body text. " * 40
+    assert strip_references(early) == early
+
+
+def test_whole_document_mode_skips_reference_list(tmp_path):
+    path = tmp_path / "paper.txt"
+    path.write_text(
+        "Body sentence one. " * 30 + "\nReferences\n1. Function in KB-C2 cells.\n",
+        encoding="utf-8",
+    )
+    doc = load_document(path, whole_document=True)
+    assert all("KB-C2" not in s.text for s in doc.sentences)

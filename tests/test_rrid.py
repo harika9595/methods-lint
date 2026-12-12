@@ -100,3 +100,32 @@ def test_each_antibody_is_judged_on_its_own_description():
 
 def test_supplier_before_antibody_is_still_flagged():
     assert len(lint("The Abcam anti-GAPDH reagent was diluted 1:1000.")) == 1
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Targets were retrieved from GeneCards and SwissTargetPrediction.", ["GeneCards", "SwissTargetPrediction"]),
+        ("The PPI network was built in the STRING database (v11.5).", ["STRING"]),
+        ("Enrichment was performed with DAVID (v6.8) using KEGG pathways.", ["DAVID", "KEGG"]),
+        ("The PPI network was obtained from the String database V11.5 (https://string-db.org/).", ["STRING"]),
+        ("Docking was run in PyRx and poses were viewed in Discovery Studio.", ["Discovery Studio", "PyRx"]),
+        ("Structures were downloaded from the Protein Data Bank and PubChem.", ["Protein Data Bank", "PubChem"]),
+    ],
+)
+def test_flags_bioinformatics_tools_and_databases(text, expected):
+    names = sorted(f.message.split("(")[1].split(")")[0] for f in lint(text))
+    assert names == sorted(expected)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "A string of amino acids was aligned.",
+        "The method of David et al. was followed.",
+        "Samples were stored in amber vials.",
+        "The STRING database (RRID:SCR_000000) was queried.",
+    ],
+)
+def test_database_lookalikes_are_ignored(text):
+    assert lint(text) == [], [f.message for f in lint(text)]

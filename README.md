@@ -89,9 +89,10 @@ present:
   ECACC, JCRB, NCCS, ...).
 - **Animal strains:** a strain (BALB/c, C57BL/6, Wistar, ...) is mentioned
   together with a supplier.
-- **Software:** a known program (GraphPad Prism, ImageJ, FlowJo, SPSS, R, ...)
-  is named and none of its mentions in the document carries an RRID. Each
-  program is reported once.
+- **Software and databases:** a known program (GraphPad Prism, ImageJ, FlowJo,
+  R, AutoDock, ...) or database (STRING, GeneCards, KEGG, PubChem, ...) is
+  named and none of its mentions in the document carries an RRID. Each one is
+  reported once. Not every tool has an RRID; the finding asks you to check.
 
 Each antibody is judged on its own description, so a sentence listing two
 antibodies with one RRID still flags the other. The rule does not yet check
@@ -101,8 +102,11 @@ that an RRID is the correct one for the resource.
 
 - The methods section is located by its heading. If none is found, the whole
   document is checked and the report says so.
-- PDF text extraction loses layout; two-column PDFs can produce broken
-  sentences. Prefer `.docx` when you have it.
+- PDF text extraction loses layout. Lines broken by the page layout are
+  re-joined, but two-column PDFs, tables and captions can still produce
+  garbled sentences. Prefer `.docx` when you have it.
+- With `--whole-document`, the reference list is left out so that titles of
+  cited papers are not checked.
 - The Cellosaurus parser has been tested against a hand-written sample in the
   flat-file layout, not yet against a full Cellosaurus release.
 

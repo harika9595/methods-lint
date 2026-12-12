@@ -97,6 +97,7 @@ _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("Stata", re.compile(r"\bStata\b|\bSTATA\b")),
     ("R", re.compile(r"\bR\s+(?:software|statistical|v(?:ersion)?\.?\s*\d|\(v(?:ersion)?\.?\s*\d|Core\s+Team|Foundation)")),
     ("Image Lab", re.compile(r"\bImage\s+Lab\b")),
+    ("Image-Pro Plus", re.compile(r"\bImage[- ]?Pro(?:\s+Plus|\s+Premier)?\b")),
     ("FACSDiva", re.compile(r"\bFACS\s?Diva\b", re.IGNORECASE)),
     ("CellQuest", re.compile(r"\bCell\s?Quest\b", re.IGNORECASE)),
     ("ModFit", re.compile(r"\bModFit\b", re.IGNORECASE)),

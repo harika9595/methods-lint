@@ -134,19 +134,23 @@ def reflow(text: str) -> str:
     end is put back together ("computa-" + "tional"); a hyphen before a
     capital or a digit is kept ("HEp-" + "2", "anti-" + "Bax").
     """
-    lines = text.splitlines()
+    # Justified text comes out of a PDF with runs of spaces between words.
+    lines = [re.sub(r"[ \t\u00a0]+", " ", line).strip() for line in text.splitlines()]
+    body_lengths = sorted(len(line) for line in lines if len(line) >= 20)
+    typical = body_lengths[len(body_lengths) // 2] if body_lengths else 0
     out = []
     buffer = ""
-    for i, line in enumerate(lines):
-        # Justified text comes out of a PDF with runs of spaces between words.
-        current = re.sub(r"[ \t\u00a0]+", " ", line).strip()
+    for i, current in enumerate(lines):
         if not current:
             if buffer:
                 out.append(buffer)
                 buffer = ""
             out.append("")
             continue
-        if _any_heading(current):
+        following = next((line for line in lines[i + 1 :] if line), "")
+        if _any_heading(current) or (
+            not buffer and _looks_like_subheading(current, following, typical)
+        ):
             if buffer:
                 out.append(buffer)
                 buffer = ""
@@ -166,6 +170,26 @@ def reflow(text: str) -> str:
     if buffer:
         out.append(buffer)
     return "\n".join(out)
+
+
+_SUBHEADING_VERB = re.compile(r"\b(?:was|were|is|are|has|have|had)\b", re.IGNORECASE)
+
+
+def _looks_like_subheading(line: str, following: str, typical: int) -> bool:
+    """True for a line such as "Cell culture reagents and antibodies".
+
+    A sub-heading starts a paragraph, is clearly shorter than a normal text
+    line, is a noun phrase with no end punctuation, and is followed by a line
+    that starts a sentence. Keeping it on its own line stops its words from
+    being read as part of the first sentence of the paragraph.
+    """
+    if typical < 30 or len(line) > min(70, 0.7 * typical) or len(line.split()) > 10:
+        return False
+    if not (line[0].isupper() or line[0].isdigit()):
+        return False
+    if line[-1] in ".!?:;,-" or _SUBHEADING_VERB.search(line):
+        return False
+    return bool(following) and (following[0].isupper() or following[0].isdigit())
 
 
 def _any_heading(line: str) -> bool:

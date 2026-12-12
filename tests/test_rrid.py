@@ -28,6 +28,7 @@ def lint(text):
         ("Band intensity was quantified in ImageJ.", "ImageJ"),
         ("Statistics were computed in R version 4.3.1.", "(R)"),
         ("Flow data were analysed using FlowJo v10.", "FlowJo"),
+        ("Images were processed using ImagePro Plus (Media Cybernetics).", "Image-Pro Plus"),
     ],
 )
 def test_flags_missing_rrid(text, expected):
@@ -133,3 +134,11 @@ def test_flags_bioinformatics_tools_and_databases(text, expected):
 )
 def test_database_lookalikes_are_ignored(text):
     assert lint(text) == [], [f.message for f in lint(text)]
+
+
+def test_antibody_word_in_a_subheading_is_not_flagged():
+    text = (
+        "Cell culture reagents and antibodies\n"
+        "Human breast cancer cell line MCF-7 was cultured in DMEM (Invitrogen Corporation)."
+    )
+    assert lint(text) == []

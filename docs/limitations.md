@@ -45,13 +45,18 @@ be reconstructed.
   sentences. A word split by a hyphen at a line end is put back together
   ("computa-" + "tional"). A hyphen before a capital or a digit is kept
   ("HEp-" + "2", "anti-" + "Bax").
+- **Sub-headings** are kept on their own line, so that a title such as
+  "Cell culture reagents and antibodies" is not read as part of the first
+  sentence under it.
 - **Extra spaces** from justified text are collapsed.
 
 ## Known limits
 
-- **Sub-headings in PDFs.** A sub-heading such as "2.3 Cell culture" is not
-  recognised as a heading in a PDF, so it is glued to the start of the next
-  sentence. This makes quoted sentences look odd but rarely changes a finding.
+- **Sub-headings in PDFs.** A short sub-heading such as "Cell culture" or
+  "Western blot analysis" is recognised by its shape (a short line that
+  starts a paragraph, with no verb and no end punctuation) and kept apart
+  from the text. A long sub-heading that wraps over two lines is not
+  recognised and is glued to the start of the next sentence.
 - **Figure captions, tables, page headers.** These sit between paragraphs in
   a PDF and end up inside the text that is checked.
 - **Reading order.** In two-column PDFs a paragraph can land in the wrong

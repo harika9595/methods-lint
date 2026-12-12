@@ -82,7 +82,7 @@ Details:
 - Not every program or database has an RRID. The finding asks you to check.
 
 **Software recognised:** GraphPad Prism, ImageJ, Fiji, FlowJo, SPSS, MATLAB,
-CellProfiler, OriginPro, SAS, Stata, R, Image Lab, FACSDiva, CellQuest,
+CellProfiler, OriginPro, SAS, Stata, R, Image Lab, Image-Pro Plus, FACSDiva, CellQuest,
 ModFit, Cytoscape, PyMOL, AutoDock, GROMACS, SnapGene, BioRender, CompuSyn,
 Discovery Studio, PyRx, Schrödinger, UCSF Chimera, VMD, AMBER, Open Babel,
 ChemDraw, LigPlot, Bioconductor, clusterProfiler, ggplot2, limma, DESeq2,

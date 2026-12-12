@@ -179,3 +179,25 @@ def test_spacing_check_detects_glued_words():
     assert _spacing_ok(good)
     assert not _spacing_ok(glued)
     assert not _spacing_ok("   ")
+
+
+SUBHEADING_PAGE = """apoptosis induced by the compound in human breast cancer cells.
+Materials and Methods
+Cell culture reagents and antibodies
+Human breast cancer cell line MCF-7 was cultured in Dulbecco's
+modified Eagle's medium (DMEM) (Invitrogen Corporation, Grand
+Island, NY) supplemented with 10% fetal bovine serum (Invitrogen).
+All other chemicals were from Sigma, unless indicated otherwise.
+Western blot analysis
+Cells were lysed in buffer and proteins were separated by SDS-
+PAGE before transfer to membranes for overnight incubation here.
+Results"""
+
+
+def test_reflow_keeps_subheadings_on_their_own_line():
+    lines = reflow(SUBHEADING_PAGE).splitlines()
+    assert "Cell culture reagents and antibodies" in lines
+    assert "Western blot analysis" in lines
+    assert any(line.startswith("Human breast cancer cell line MCF-7 was cultured") for line in lines)
+    # A wrapped line inside a paragraph is still joined, even when short.
+    assert not any(line == "Island, NY) supplemented with 10% fetal bovine serum (Invitrogen)." for line in lines)

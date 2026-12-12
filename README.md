@@ -4,13 +4,13 @@ An offline linter for the methods section of biomedical manuscripts. It reads
 a `.docx`, `.pdf`, `.txt` or `.md` file, finds the methods section and reports
 reporting problems with the sentence each one came from.
 
-**Status: pre-alpha.** One rule works today. Precision and recall have not
+**Status: pre-alpha.** Two rules work today. Precision and recall have not
 been measured yet, so treat every finding as a prompt to check, not a verdict.
 
 | Rule | Name | What it flags | Status |
 |---|---|---|---|
 | ML001 | problematic-cell-line | Cell lines that Cellosaurus marks as misidentified or contaminated | Working |
-| ML002 | missing-rrid | Antibodies, cell lines, organisms and software without an RRID | Planned |
+| ML002 | missing-rrid | Antibodies, cell lines, animal strains and software described without an RRID | Working |
 | ML003 | rigor-statements | No mention of randomisation, blinding, sample-size calculation, sex, ethics approval, or cell line authentication | Planned |
 
 ## Install
@@ -75,6 +75,27 @@ always exit `0` on a successful run.
   `cell line`, `monolayers`, `ATCC`, ...) appears within 60 characters.
 - All-lower-case words are never flagged, so the verb "wish" is ignored.
 - Each cell line is reported once per document.
+
+## How ML002 decides
+
+A resource is flagged only when the sentence shows that a specific,
+identifiable resource is being described and no RRID of the right kind is
+present:
+
+- **Antibodies:** an antibody is named (`anti-...`, `antibody`, `mAb`) and the
+  sentence also gives a supplier or a catalogue number. Words such as
+  `anti-inflammatory` or `anti-cancer` are ignored.
+- **Cell lines:** cells are mentioned together with a repository (ATCC, DSMZ,
+  ECACC, JCRB, NCCS, ...).
+- **Animal strains:** a strain (BALB/c, C57BL/6, Wistar, ...) is mentioned
+  together with a supplier.
+- **Software:** a known program (GraphPad Prism, ImageJ, FlowJo, SPSS, R, ...)
+  is named and none of its mentions in the document carries an RRID. Each
+  program is reported once.
+
+Each antibody is judged on its own description, so a sentence listing two
+antibodies with one RRID still flags the other. The rule does not yet check
+that an RRID is the correct one for the resource.
 
 ## Known limits
 

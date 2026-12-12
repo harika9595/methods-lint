@@ -13,6 +13,12 @@ been measured yet, so treat every finding as a prompt to check, not a verdict.
 | ML002 | missing-rrid | Antibodies, cell lines, animal strains and software described without an RRID | Working |
 | ML003 | rigor-statements | No mention of randomisation, blinding, sample-size calculation, sex, ethics approval, or cell line authentication | Planned |
 
+## Documentation
+
+Full documentation is in the [docs](docs/index.md) folder:
+[getting started](docs/getting-started.md), [rules](docs/rules.md) and
+[how it reads a paper, and its limits](docs/limitations.md).
+
 ## Install
 
 ```bash

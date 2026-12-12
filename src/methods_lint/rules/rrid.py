@@ -131,7 +131,7 @@ _DATABASES: List[Tuple[str, Pattern[str]]] = [
     ("SwissADME", re.compile(r"\bSwissADME\b")),
     ("SwissDock", re.compile(r"\bSwissDock\b")),
     ("KEGG", re.compile(r"\bKEGG\b|\bKyoto\s+Encyclopedia\s+of\s+Genes\s+and\s+Genomes\b")),
-    ("UniProt", re.compile(r"\bUniProt(?:KB)?\b")),
+    ("UniProt", re.compile(r"\bUniProt(?:KB)?\b(?!\s*(?::|IDs?\b|accession|AC\b|entry|entries))")),
     ("PubChem", re.compile(r"\bPubChem\b")),
     ("DrugBank", re.compile(r"\bDrugBank\b")),
     ("ChEMBL", re.compile(r"\bChEMBL\b")),

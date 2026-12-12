@@ -137,7 +137,7 @@ def reflow(text: str) -> str:
             buffer = buffer + current
         else:
             buffer = buffer + " " + current
-        if buffer.endswith((".", "!", "?", ":", ".)", '."', ".]")):
+        if buffer.endswith((".", "!", "?", ".)", '."', ".]")):
             out.append(buffer)
             buffer = ""
     if buffer:

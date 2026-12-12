@@ -125,6 +125,7 @@ def test_flags_bioinformatics_tools_and_databases(text, expected):
         "The method of David et al. was followed.",
         "Samples were stored in amber vials.",
         "The STRING database (RRID:SCR_000000) was queried.",
+        "The proteins include POLK (UniProt: A0A0G2K4L7) and TACR2 (UniProt ID P21452).",
     ],
 )
 def test_database_lookalikes_are_ignored(text):

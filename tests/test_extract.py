@@ -160,3 +160,8 @@ def test_whole_document_mode_skips_reference_list(tmp_path):
     )
     doc = load_document(path, whole_document=True)
     assert all("KB-C2" not in s.text for s in doc.sentences)
+
+
+def test_reflow_does_not_break_at_a_colon():
+    raw = "The proteins include POLK (UniProt:\nA0A0G2K4L7) and TACR2."
+    assert reflow(raw) == "The proteins include POLK (UniProt: A0A0G2K4L7) and TACR2."

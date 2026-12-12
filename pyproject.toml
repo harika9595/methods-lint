@@ -1,0 +1,35 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "methods-lint"
+version = "0.1.0.dev0"
+description = "Offline linter for the methods section of biomedical manuscripts"
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+keywords = ["reproducibility", "rigor", "methods", "cell lines", "RRID", "linter"]
+classifiers = [
+    "Development Status :: 2 - Pre-Alpha",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
+dependencies = [
+    "python-docx>=1.0",
+    "pypdf>=4.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7"]
+
+[project.scripts]
+methods-lint = "methods_lint.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/methods_lint"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

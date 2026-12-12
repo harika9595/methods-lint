@@ -1,0 +1,49 @@
+----------------------------------------------------------------------------
+ TEST FIXTURE - not Cellosaurus data.
+ Hand-written entries in the layout of the Cellosaurus flat file, used only
+ to test the parser and the matcher. Accessions are placeholders.
+ Version: 0.test
+----------------------------------------------------------------------------
+
+ID   HeLa
+AC   CVCL_T001
+SY   HELA; Hela; He La; Henrietta Lacks cells
+CC   Population: African American.
+CA   Cancer cell line
+//
+ID   HEp-2
+AC   CVCL_T002
+SY   HEp 2; Hep-2; HEP-2; Hep2; Human Epithelioma-2
+CC   Problematic cell line: Contaminated. Shown to be a HeLa derivative.
+CC   Population: African American.
+CA   Cancer cell line
+//
+ID   KB
+AC   CVCL_T003
+SY   Kb; KB-0
+CC   Problematic cell line: Contaminated. Shown to be a HeLa derivative.
+CA   Cancer cell line
+//
+ID   WISH
+AC   CVCL_T004
+SY   Wish; Wistar Institute Susan Hayflick
+CC   Problematic cell line: Contaminated. Shown to be a HeLa derivative.
+CA   Cancer cell line
+//
+ID   Chang Liver
+AC   CVCL_T005
+SY   Chang liver; Chang-Liver; Chang liver cells
+CC   Problematic cell line: Contaminated. Shown to be a HeLa derivative.
+CA   Cancer cell line
+//
+ID   Intestine 407
+AC   CVCL_T006
+SY   Int-407; INT 407; Int407; I-407
+CC   Problematic cell line: Contaminated. Shown to be a HeLa derivative.
+CA   Cancer cell line
+//
+ID   MCF-7
+AC   CVCL_T007
+SY   MCF 7; MCF7; Michigan Cancer Foundation-7
+CA   Cancer cell line
+//

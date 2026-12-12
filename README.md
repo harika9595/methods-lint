@@ -125,7 +125,8 @@ searches the whole paper for the statements that kind of study needs:
 A statement counts whether positive or negative ("animals were not
 randomised" is a report). A computational paper with no animals, people or
 cultures gets no ML003 findings. The rule checks that a topic is mentioned,
-not that the statement is adequate.
+not that the statement is adequate. If no methods section is found, the rule
+is skipped, because the kind of study cannot be judged reliably.
 
 ## Known limits
 

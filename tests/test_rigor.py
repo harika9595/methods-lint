@@ -89,6 +89,8 @@ def test_human_study_items():
         "Membranes were incubated with goat anti-rabbit IgG and mouse monoclonal anti-actin.",
         "Rat tail collagen was used to coat the plates.",
         "Genes associated with breast cancer patients were collected from DisGeNET.",
+        # background statements about animals, not experiments
+        "Female zebrafish can be mated weekly and produce 100-200 progeny per clutch.",
         # chemistry
         "The nanoparticles were synthesised by a hydrothermal method and washed with ethanol.",
     ],
@@ -100,3 +102,15 @@ def test_no_study_no_findings(text):
 def test_falls_back_to_checked_text_without_full_text():
     doc = Document(source="t", text=ANIMAL, sentences=split_sentences(ANIMAL))
     assert len(RigorStatements().check(doc)) == 4  # sex is reported ("female")
+
+
+def test_old_style_animal_sentence_is_recognised():
+    findings = lint("Male Wistar rats were starved for 24 h, killed by decapitation.")
+    assert "blinding" in missing(findings)
+    assert "the sex of the animals" not in missing(findings)
+
+
+def test_rule_declines_documents_without_a_methods_section():
+    doc = Document(source="t", text=ANIMAL, sentences=split_sentences(ANIMAL), methods_found=False)
+    ok, reason = RigorStatements().applies(doc)
+    assert not ok and "no methods section" in reason

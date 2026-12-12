@@ -23,6 +23,10 @@ class Rule(ABC):
         """Return (True, "") if the rule can run, else (False, reason)."""
         return True, ""
 
+    def applies(self, doc: Document) -> Tuple[bool, str]:
+        """Return (True, "") if the rule can judge this document, else (False, reason)."""
+        return True, ""
+
     @abstractmethod
     def check(self, doc: Document) -> List[Finding]:
         """Return the findings for this document."""

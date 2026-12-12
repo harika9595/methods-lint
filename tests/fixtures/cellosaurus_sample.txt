@@ -59,3 +59,9 @@ SY   BEAN; H2
 CC   Problematic cell line: Probably contaminated.
 CA   Finite cell line
 //
+ID   Hep-G2
+AC   CVCL_T010
+SY   HepG2; HEPG2; Hep G2
+CC   Problematic cell line: Misclassified. Originally thought to be one tumour type but shown to be another.
+CA   Cancer cell line
+//

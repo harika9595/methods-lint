@@ -82,6 +82,7 @@ class ProblematicCellLine(Rule):
                                 f"'{surface}' matches {line['name']} "
                                 f"({line['accession']}), which Cellosaurus lists as a "
                                 f"problematic cell line: {line['problem']}",
+                                severity=_severity(line["problem"]),
                                 sentence=sentence.text,
                                 start=sentence.start + start,
                                 end=sentence.start + end,
@@ -94,6 +95,15 @@ class ProblematicCellLine(Rule):
                             )
                         )
         return findings
+
+
+_MILD = re.compile(r"^\s*(?:Misclassified|Possibly|Probably|Partially)\b", re.IGNORECASE)
+
+
+def _severity(problem: str) -> str:
+    """"warning" for contaminated or misidentified lines; "info" when the note
+    says the line is misclassified, or only possibly or partially affected."""
+    return "info" if _MILD.match(problem) else "warning"
 
 
 # "24 h", "10 mM", "5 min": a number and a unit, never a cell line.

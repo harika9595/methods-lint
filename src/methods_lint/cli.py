@@ -79,6 +79,8 @@ def cmd_check(args: argparse.Namespace) -> int:
     findings, skipped = [], []
     for rule in rules:
         ok, reason = rule.available()
+        if ok:
+            ok, reason = rule.applies(doc)
         if not ok:
             skipped.append((rule.id, rule.name, reason))
             continue

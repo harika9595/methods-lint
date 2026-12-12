@@ -58,7 +58,12 @@ be reconstructed.
   place, occasionally outside the methods section.
 - **Special characters.** Some PDFs split accented letters ("Schr€odinger").
   A few common cases are handled; others can cause a miss.
-- **Scanned PDFs** contain images, not text, and cannot be read.
+- **Scanned PDFs** contain images, not text, and cannot be read. The report
+  says so when no text was found.
+- **Documents that are not research papers.** Review articles, protocols and
+  books usually have no methods heading, so the whole text is checked. ML001
+  and ML002 can then flag cell lines and tools from work the document merely
+  cites. ML003 is skipped in that case.
 - **Language.** Only English is supported.
 - **Lists are finite.** The RRID rule recognises a fixed list of suppliers,
   repositories, strains, programs and databases. A resource that is not on

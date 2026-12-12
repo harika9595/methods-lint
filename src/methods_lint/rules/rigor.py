@@ -29,12 +29,8 @@ _ANIMAL = (
 
 _ANIMAL_STUDY = re.compile(
     rf"\b{_ANIMALS}\s+(?:were|was)\s+(?:then\s+|randomly\s+|subsequently\s+)?"
-    r"(?:housed|divided|assigned|allocated|an[a]?esthetized|an[a]?esthetised|"
-    r"sacrificed|euthani[sz]ed|injected|treated|administered|fed|kept|maintained|"
-    r"purchased|obtained|acquired|supplied|acclimat\w+|implanted|inoculated|"
-    r"grouped|randomi[sz]ed|killed|operated|given|dosed|fasted|weighed|used|"
-    r"subjected|immuni[sz]ed|bred|raised)\b"
-    rf"|\b(?:male|female)\s+(?:[\w/.-]+\s+){{0,4}}{_ANIMALS}\b"
+    r"(?:\w+ed|fed|kept|given|bred)\b"
+    rf"|\b(?:male|female)\s+(?:[\w/.-]+\s+){{0,4}}{_ANIMALS}\b(?=[^.]*\b(?:were|was)\b)"
     rf"|\b{_ANIMALS}\s*\(\s*n\s*="
     r"|\banimal\s+(?:experiments?|experimentation|studies|study|procedures?|protocols?)\b"
     r"|\b(?:tumou?r-bearing|xenograft(?:ed)?)\s+(?:nude\s+)?(?:mice|rats|models?)\b",
@@ -148,6 +144,14 @@ class RigorStatements(Rule):
         "consent for human work; authentication and mycoplasma testing for "
         "cell culture."
     )
+
+    def applies(self, doc: Document) -> Tuple[bool, str]:
+        if not doc.methods_found:
+            return False, (
+                "no methods section was found, and the kind of study cannot be "
+                "judged reliably from the whole paper"
+            )
+        return True, ""
 
     def check(self, doc: Document) -> List[Finding]:
         # What was done is judged from the methods; whether it is reported is

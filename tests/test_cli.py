@@ -67,7 +67,7 @@ def test_update_data_from_file(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("METHODS_LINT_DATA", str(tmp_path / "data"))
     code = main(["update-data", "--from-file", str(FIXTURES / "cellosaurus_sample.txt")])
     assert code == 0
-    assert "Indexed 7 problematic cell lines out of 9 entries" in capsys.readouterr().out
+    assert "Indexed 8 problematic cell lines out of 10 entries" in capsys.readouterr().out
     assert data.load_index() is not None
 
 
@@ -117,4 +117,18 @@ def test_update_data_reuses_existing_download(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("METHODS_LINT_DATA", str(home))
     assert main(["update-data"]) == 0
     out = capsys.readouterr().out
-    assert "Using the copy already downloaded" in out and "Indexed 7" in out
+    assert "Using the copy already downloaded" in out and "Indexed 8" in out
+
+
+def test_rigor_rule_is_skipped_without_a_methods_section(tmp_path, data_home, capsys):
+    path = write_paper(tmp_path, "Female zebrafish can be mated weekly. Mice were injected daily.\n")
+    assert main([str(path)]) == 0
+    out = capsys.readouterr().out
+    assert "ML003 rigor-statements skipped" in out
+    assert "does not mention" not in out
+
+
+def test_unreadable_file_is_explained(tmp_path, data_home, capsys):
+    path = write_paper(tmp_path, "\n\n")
+    assert main([str(path)]) == 0
+    assert "No text could be read" in capsys.readouterr().out

@@ -34,6 +34,9 @@ either replace the line or state its true identity in the manuscript.
   cell-culture word (`cells`, `cell line`, `monolayers`, `ATCC`, ...) within
   60 characters.
 - Each cell line is reported once per document.
+- Severity follows the Cellosaurus note. Contaminated or misidentified lines
+  are a `warning`. Lines noted as misclassified (HepG2, for example), or as
+  only possibly or partially affected, are `info`.
 
 **What it does not do.** It does not flag cell lines that are fine, and it
 does not check whether authentication or mycoplasma testing is reported.
@@ -149,5 +152,8 @@ the suggestions point to the matching ARRIVE 2.0 items.
 - Authentication is asked for whenever cell culture is described. For
   primary cells it does not apply in the same way; treat that finding as a
   prompt.
-- If the methods section was not found and the whole document was checked,
-  study types can be picked up from the introduction or discussion.
+- If no methods section is found, the rule does not run and the report says
+  it was skipped. Without a methods section the kind of study cannot be
+  judged reliably: review articles describe other people's animals and cells.
+- With `--whole-document`, the study type is judged from the whole text, so
+  animals or cells mentioned in the introduction can trigger it.

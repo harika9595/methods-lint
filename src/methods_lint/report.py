@@ -15,7 +15,12 @@ def _notes(doc: Document, skipped: Skipped) -> List[str]:
     notes = []
     n = len(doc.sentences)
     count = f"{n} sentence{'s' if n != 1 else ''}"
-    if not doc.methods_found:
+    if n == 0:
+        notes.append(
+            "No text could be read from this file. A scanned PDF holds images, "
+            "not text."
+        )
+    elif not doc.methods_found:
         notes.append(
             f"No methods heading found, so the whole document was checked ({count})."
         )

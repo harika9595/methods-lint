@@ -13,8 +13,8 @@ def lint(text, index):
 
 def test_index_holds_only_problematic_lines(sample_index):
     names = {line["name"] for line in sample_index["lines"]}
-    assert names == {"HEp-2", "KB", "WISH", "Chang Liver", "Intestine 407", "SCLC-24H", "TESTLINE-9"}
-    assert sample_index["entries_scanned"] == 9
+    assert names == {"HEp-2", "KB", "WISH", "Chang Liver", "Intestine 407", "SCLC-24H", "TESTLINE-9", "Hep-G2"}
+    assert sample_index["entries_scanned"] == 10
     assert sample_index["source_version"] == "0.test"
     assert "Contaminated" in sample_index["lines"][0]["problem"]
 
@@ -77,3 +77,10 @@ def test_rule_unavailable_without_data(tmp_path, monkeypatch):
     ok, reason = rule.available()
     assert not ok
     assert "update-data" in reason
+
+
+def test_severity_depends_on_the_kind_of_problem(sample_index):
+    contaminated = lint("HEp-2 cells were cultured in RPMI.", sample_index)[0]
+    misclassified = lint("HepG2 cells were cultured in DMEM.", sample_index)[0]
+    assert contaminated.severity == "warning"
+    assert misclassified.severity == "info"

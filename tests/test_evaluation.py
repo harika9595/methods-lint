@@ -93,3 +93,43 @@ def test_make_and_score_end_to_end(tmp_path, capsys):
     assert labelling.main(["score", str(sheet)]) == 0
     out = capsys.readouterr().out
     assert "66.7%" in out and "Recall is not shown" in out
+
+
+def _sheet(tmp_path):
+    reports = {"a": report(60, 3), "b": report(70, 0)}
+    sheet = tmp_path / "labelling.csv"
+    labelling.write_csv(sheet, labelling.COLUMNS, labelling.rows_for(reports, ["a", "b"]))
+    return sheet
+
+
+def test_label_interactively_saves_each_answer_and_resumes(tmp_path):
+    sheet = _sheet(tmp_path)
+    answers = iter(["c", "x", "w RRID is in the next sentence", "q"])
+    shown = []
+    count = labelling.label_interactively(sheet, ask=lambda _: next(answers), show=shown.append)
+    assert count == 2
+    rows = labelling.read_csv(sheet)
+    assert [r["verdict"] for r in rows] == ["correct", "wrong", "", ""]
+    assert rows[1]["notes"] == "RRID is in the next sentence"
+    assert any("Please type" in line for line in shown)
+    assert any("2 of 3 findings labelled" in line for line in shown)
+
+    # A second session starts at the first unlabelled finding.
+    shown = []
+    assert labelling.label_interactively(sheet, ask=lambda _: "u", show=shown.append) == 1
+    assert any("Finding 3 of 3" in line for line in shown)
+    assert labelling.label_interactively(sheet, ask=lambda _: "c", show=shown.append) == 0
+
+
+def test_label_skip_and_end_of_input(tmp_path):
+    sheet = _sheet(tmp_path)
+    answers = iter(["s", "c"])
+
+    def ask(_):
+        try:
+            return next(answers)
+        except StopIteration:
+            raise EOFError
+
+    assert labelling.label_interactively(sheet, ask=ask, show=lambda _: None) == 1
+    assert [r["verdict"] for r in labelling.read_csv(sheet)] == ["", "correct", "", ""]

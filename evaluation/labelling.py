@@ -3,12 +3,14 @@
 Two steps, both run on your own computer:
 
     python evaluation/labelling.py make  reports/          # write the sheet
+    python evaluation/labelling.py label reports/labelling.csv
     python evaluation/labelling.py score reports/labelling.csv
 
 ``make`` reads the JSON reports produced by ``methods-lint check -f json``,
 picks a random sample of research papers and writes ``labelling.csv`` with one
-row per finding and an empty ``verdict`` column. You fill that column with
-``correct``, ``wrong`` or ``unsure``. ``score`` then prints the precision of
+row per finding and an empty ``verdict`` column. ``label`` shows the findings one at a time and records
+your verdict (``correct``, ``wrong`` or ``unsure``); you can also fill the
+column in a spreadsheet program. ``score`` then prints the precision of
 each rule.
 
 The sheet quotes sentences from the papers, so keep it out of version control.
@@ -204,6 +206,75 @@ def format_score(result: Dict[str, dict]) -> str:
     return "\n".join(lines)
 
 
+_KEYS = {"c": "correct", "w": "wrong", "u": "unsure"}
+
+
+def label_interactively(sheet: Path, ask=input, show=print) -> int:
+    """Go through the unlabelled rows one by one in the terminal.
+
+    Each answer is saved straight away, so you can stop with ``q`` and carry
+    on later; rows that already have a verdict are not shown again.
+    Returns the number of rows labelled in this session.
+    """
+    import textwrap
+
+    rows = read_csv(sheet)
+    todo = [
+        row for row in rows
+        if row.get("rule_id") != "(none)" and not (row.get("verdict") or "").strip()
+    ]
+    total = sum(1 for row in rows if row.get("rule_id") != "(none)")
+    done = total - len(todo)
+    labelled = 0
+    if not todo:
+        show("Every finding already has a verdict.")
+        return 0
+    show("For each finding type:  c = correct   w = wrong   u = unsure")
+    show("                        s = skip for now   q = save and quit")
+    show("Add a note after the letter if you like, for example:  w RRID is given in the next sentence")
+    for row in todo:
+        show("")
+        show("-" * 72)
+        show(f"Finding {done + labelled + 1} of {total}   [{row['rule_id']}]")
+        show(f"Paper:    {row['paper']}")
+        show(textwrap.fill(row["message"], 72, initial_indent="Claim:    ",
+                           subsequent_indent="          "))
+        if row.get("sentence"):
+            show(textwrap.fill(row["sentence"], 72, initial_indent="Sentence: ",
+                               subsequent_indent="          "))
+        while True:
+            try:
+                answer = ask("c / w / u / s / q > ").strip()
+            except EOFError:
+                answer = "q"
+            key, _, note = answer.partition(" ")
+            key = key.lower()
+            if key in _KEYS:
+                row["verdict"] = _KEYS[key]
+                if note.strip():
+                    row["notes"] = note.strip()
+                write_csv(sheet, COLUMNS, rows)
+                labelled += 1
+                break
+            if key in ("s", "q"):
+                break
+            show("Please type c, w, u, s or q.")
+        if key == "q":
+            break
+    show("")
+    show(f"Saved. {done + labelled} of {total} findings labelled.")
+    return labelled
+
+
+def cmd_label(args: argparse.Namespace) -> int:
+    sheet = Path(args.sheet)
+    if not sheet.exists():
+        print(f"{sheet} not found. Run the 'make' step first.", file=sys.stderr)
+        return 2
+    label_interactively(sheet)
+    return 0
+
+
 def cmd_make(args: argparse.Namespace) -> int:
     folder = Path(args.reports)
     reports = load_reports(folder)
@@ -261,10 +332,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     make.add_argument("--min-sentences", type=int, default=15)
     make.add_argument("--max-sentences", type=int, default=700)
     make.add_argument("-o", "--output")
+    lab = sub.add_parser("label", help="label the findings one by one in the terminal")
+    lab.add_argument("sheet")
     sc = sub.add_parser("score", help="print precision from a labelled sheet")
     sc.add_argument("sheet")
     args = parser.parse_args(argv)
-    return cmd_make(args) if args.command == "make" else cmd_score(args)
+    return {"make": cmd_make, "label": cmd_label, "score": cmd_score}[args.command](args)
 
 
 if __name__ == "__main__":

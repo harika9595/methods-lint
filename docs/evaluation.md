@@ -40,8 +40,22 @@ python evaluation/labelling.py make reports/ --papers 30 --skip "paper-one|paper
 
 ## 3. Label
 
-Open `labelling.csv` in a spreadsheet program. For each row, read the
-sentence, check the paper if needed, and type one word in `verdict`:
+The quickest way is in the terminal:
+
+```bash
+python evaluation/labelling.py label reports/labelling.csv
+```
+
+It shows one finding at a time: the paper, the claim and the sentence. Type
+`c` (correct), `w` (wrong) or `u` (unsure) and press Enter. `s` skips a
+finding for now and `q` stops. Every answer is saved at once, so you can stop
+and carry on later from where you left off. To add a note, type it after the
+letter: `w RRID is given in the next sentence`.
+
+You can instead open `labelling.csv` in a spreadsheet program and type one
+word in the `verdict` column of each row. Save it as CSV under the same name.
+
+The verdicts mean:
 
 | Verdict | Meaning |
 |---|---|

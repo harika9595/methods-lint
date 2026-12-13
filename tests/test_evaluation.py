@@ -1,0 +1,95 @@
+import importlib.util
+import json
+from pathlib import Path
+
+import pytest
+
+_PATH = Path(__file__).parent.parent / "evaluation" / "labelling.py"
+_spec = importlib.util.spec_from_file_location("labelling", _PATH)
+labelling = importlib.util.module_from_spec(_spec)
+_spec.loader.exec_module(labelling)
+
+
+def report(sentences=60, findings=1, heading="Methods", found=True):
+    return {
+        "methods_found": found,
+        "methods_heading": heading,
+        "sentences_checked": sentences,
+        "findings": [
+            {"rule_id": "ML002", "severity": "warning", "message": f"m{i}", "sentence": f"s{i}"}
+            for i in range(findings)
+        ],
+    }
+
+
+def test_eligible_keeps_only_single_research_papers():
+    reports = {
+        "paper-a": report(60, 2),
+        "paper-a (1)": report(60, 2),            # second copy
+        "paper-b": report(80, 0),
+        "no-methods": report(found=False, heading=None),
+        "A big textbook": report(5000, 9),       # book length
+        "tiny": report(3, 0),                    # too short
+        "Sweta thesis draft": report(70, 4),     # excluded by name
+    }
+    assert labelling.eligible(reports) == ["paper-a", "paper-b"]
+
+
+def test_sample_is_reproducible_and_bounded():
+    names = [f"p{i:02d}" for i in range(50)]
+    first = labelling.sample(names, 10, seed=1)
+    assert first == labelling.sample(names, 10, seed=1)
+    assert len(first) == 10 and set(first) <= set(names)
+    assert labelling.sample(names[:3], 10, seed=1) == names[:3]
+
+
+def test_rows_include_papers_without_findings():
+    reports = {"a": report(60, 2), "b": report(60, 0)}
+    rows = labelling.rows_for(reports, ["a", "b"])
+    assert [r["rule_id"] for r in rows] == ["ML002", "ML002", "(none)"]
+    assert all(r["verdict"] == "" for r in rows)
+
+
+def test_score_counts_and_precision():
+    rows = (
+        [{"rule_id": "ML001", "verdict": "correct"}] * 3
+        + [{"rule_id": "ML001", "verdict": "Wrong "}]
+        + [{"rule_id": "ML002", "verdict": "unsure"}, {"rule_id": "ML002", "verdict": ""}]
+        + [{"rule_id": "(none)", "verdict": ""}]
+    )
+    result = labelling.score(rows)
+    assert result["ML001"]["precision"] == pytest.approx(0.75)
+    assert result["ML002"]["precision"] is None
+    assert result["ML002"]["unsure"] == 1 and result["ML002"]["blank"] == 1
+    assert result["ALL"]["correct"] == 3 and result["ALL"]["wrong"] == 1
+    assert result["ALL"]["recall"] is None
+
+    with_misses = labelling.score(rows, [{"rule_id": "ML001", "what_was_missed": "KB cells"}])
+    assert with_misses["ML001"]["recall"] == pytest.approx(0.75)
+    assert "ML001" in labelling.format_score(with_misses)
+
+
+def test_wilson_interval():
+    low, high = labelling.wilson(9, 10)
+    assert 0.59 < low < 0.60 and 0.98 < high < 0.99
+    assert labelling.wilson(0, 0) == (0.0, 0.0)
+
+
+def test_make_and_score_end_to_end(tmp_path, capsys):
+    folder = tmp_path / "reports"
+    folder.mkdir()
+    for name, rep in {"a": report(60, 2), "b": report(70, 1), "dev-paper": report(90, 5)}.items():
+        (folder / f"{name}.json").write_text(json.dumps(rep), encoding="utf-8")
+    assert labelling.main(["make", str(folder), "--papers", "5", "--skip", "dev-paper"]) == 0
+    sheet = folder / "labelling.csv"
+    rows = labelling.read_csv(sheet)
+    assert len(rows) == 3 and {r["paper"] for r in rows} == {"a", "b"}
+    assert (folder / "labelling_misses.csv").exists()
+
+    for row, verdict in zip(rows, ["correct", "correct", "wrong"]):
+        row["verdict"] = verdict
+    labelling.write_csv(sheet, labelling.COLUMNS, rows)
+    capsys.readouterr()
+    assert labelling.main(["score", str(sheet)]) == 0
+    out = capsys.readouterr().out
+    assert "66.7%" in out and "Recall is not shown" in out

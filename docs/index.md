@@ -15,6 +15,7 @@ not a verdict.
 | [Getting started](getting-started.md) | Installing, downloading the reference data, running your first check, reading the report |
 | [Rules](rules.md) | What each rule flags, what it ignores, and how to fix a finding |
 | [How it reads a paper, and its limits](limitations.md) | Finding the methods section, PDF handling, and known weaknesses |
+| [Measuring accuracy](evaluation.md) | Building a labelled set of papers and computing precision and recall |
 
 To add a rule or fix a bug, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 

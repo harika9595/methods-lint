@@ -4,7 +4,7 @@ An offline linter for the methods section of biomedical manuscripts. It reads
 a `.docx`, `.pdf`, `.txt` or `.md` file, finds the methods section and reports
 reporting problems with the sentence each one came from.
 
-**Status: pre-alpha.** Three rules work today. Precision and recall have not
+**Status: alpha.** Three rules work today. Precision and recall have not
 been measured yet, so treat every finding as a prompt to check, not a verdict.
 
 | Rule | Name | What it flags | Status |
@@ -15,11 +15,17 @@ been measured yet, so treat every finding as a prompt to check, not a verdict.
 
 ## Documentation
 
-Full documentation is in the [docs](docs/index.md) folder:
-[getting started](docs/getting-started.md), [rules](docs/rules.md) and
-[how it reads a paper, and its limits](docs/limitations.md).
+Full documentation is in the [docs](https://github.com/harika9595/methods-lint/blob/main/docs/index.md) folder:
+[getting started](https://github.com/harika9595/methods-lint/blob/main/docs/getting-started.md), [rules](https://github.com/harika9595/methods-lint/blob/main/docs/rules.md) and
+[how it reads a paper, and its limits](https://github.com/harika9595/methods-lint/blob/main/docs/limitations.md).
 
 ## Install
+
+```bash
+pip install methods-lint
+```
+
+To work on the code instead:
 
 ```bash
 git clone https://github.com/harika9595/methods-lint.git
@@ -147,7 +153,7 @@ is skipped, because the kind of study cannot be judged reliably.
 pytest
 ```
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a rule.
+See [CONTRIBUTING.md](https://github.com/harika9595/methods-lint/blob/main/CONTRIBUTING.md) for how to add a rule.
 
 ## Licence
 

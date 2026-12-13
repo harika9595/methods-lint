@@ -21,7 +21,7 @@ To add a rule or fix a bug, see [CONTRIBUTING.md](../CONTRIBUTING.md).
 
 ## Status
 
-Pre-alpha. Three rules work:
+Alpha. Three rules work:
 
 | Rule | Name | Flags |
 |---|---|---|
@@ -36,7 +36,7 @@ not enough to quote precision or recall.
 ## In one minute
 
 ```bash
-pip install git+https://github.com/harika9595/methods-lint.git
+pip install methods-lint
 methods-lint update-data
 methods-lint paper.docx
 ```

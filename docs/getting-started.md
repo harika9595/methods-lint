@@ -7,7 +7,7 @@ You need Python 3.9 or newer.
 To use the tool:
 
 ```bash
-pip install git+https://github.com/harika9595/methods-lint.git
+pip install methods-lint
 ```
 
 To work on the code:

@@ -4,14 +4,15 @@ build-backend = "hatchling.build"
 
 [project]
 name = "methods-lint"
-version = "0.1.0.dev0"
+version = "0.1.0a1"
 description = "Offline linter for the methods section of biomedical manuscripts"
 readme = "README.md"
 license = { text = "MIT" }
 requires-python = ">=3.9"
+authors = [{ name = "harika9595" }]
 keywords = ["reproducibility", "rigor", "methods", "cell lines", "RRID", "linter"]
 classifiers = [
-    "Development Status :: 2 - Pre-Alpha",
+    "Development Status :: 3 - Alpha",
     "Intended Audience :: Science/Research",
     "License :: OSI Approved :: MIT License",
     "Programming Language :: Python :: 3",
@@ -22,6 +23,12 @@ dependencies = [
     "pypdf>=4.0",
     "pdfminer.six>=20221105",
 ]
+
+[project.urls]
+Homepage = "https://github.com/harika9595/methods-lint"
+Documentation = "https://github.com/harika9595/methods-lint/blob/main/docs/index.md"
+Issues = "https://github.com/harika9595/methods-lint/issues"
+Changelog = "https://github.com/harika9595/methods-lint/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest>=7"]
@@ -34,3 +41,6 @@ packages = ["src/methods_lint"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "docs", "evaluation", "README.md", "LICENSE", "CHANGELOG.md", "CONTRIBUTING.md"]

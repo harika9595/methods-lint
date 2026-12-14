@@ -7,7 +7,7 @@ from typing import List, Optional, Tuple
 
 from .. import data
 from ..model import Document, Finding
-from .base import Rule, register
+from .base import Rule, prose_sentences, register
 
 # A token is a run of letters/digits, optionally joined by - / .
 _TOKEN = re.compile(r"[A-Za-z0-9]+(?:[-/.][A-Za-z0-9]+)*")
@@ -53,7 +53,7 @@ class ProblematicCellLine(Rule):
         findings: List[Finding] = []
         seen = set()  # report each cell line once per document
 
-        for sentence in doc.sentences:
+        for sentence in prose_sentences(doc):
             tokens = list(_TOKEN.finditer(sentence.text))
             used = [False] * len(tokens)
             for size in range(min(_MAX_TOKENS, len(tokens)), 0, -1):  # longest first

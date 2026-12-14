@@ -84,3 +84,11 @@ def test_severity_depends_on_the_kind_of_problem(sample_index):
     misclassified = lint("HepG2 cells were cultured in DMEM.", sample_index)[0]
     assert contaminated.severity == "warning"
     assert misclassified.severity == "info"
+
+
+def test_cell_line_in_a_flattened_table_is_not_reported(sample_index):
+    row = "Capsaicin Chili peppers Anti-lipogenic in HepG2 cells Activation of AMPK (144) "
+    table = "Compounds Source Effects Mechanism References " + row * 12
+    assert len(table) > 700
+    assert lint(table, sample_index) == []
+    assert len(lint("HepG2 cells were cultured in DMEM.", sample_index)) == 1

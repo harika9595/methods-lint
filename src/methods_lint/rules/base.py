@@ -7,10 +7,27 @@ the module in ``methods_lint/rules/__init__.py``.
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 from typing import Dict, Iterable, List, Optional, Tuple, Type
 
-from ..model import Document, Finding
+from ..model import Document, Finding, Sentence
+
+# A table read out of a PDF arrives as one very long "sentence", often full of
+# bullets and arrows. Its rows usually summarise other people's work, so rules
+# that look for what the authors themselves did should not read it.
+_MAX_PROSE_LENGTH = 700
+_TABLE_MARKS = re.compile(r"[\u2022\u2193\u2191]")  # bullet, down arrow, up arrow
+
+
+def is_prose(text: str) -> bool:
+    """False for text that looks like a flattened table rather than a sentence."""
+    return len(text) <= _MAX_PROSE_LENGTH and len(_TABLE_MARKS.findall(text)) < 3
+
+
+def prose_sentences(doc: Document) -> List[Sentence]:
+    """The document's sentences without the ones that look like tables."""
+    return [sentence for sentence in doc.sentences if is_prose(sentence.text)]
 
 
 class Rule(ABC):

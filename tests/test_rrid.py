@@ -98,7 +98,9 @@ def test_each_antibody_is_judged_on_its_own_description():
     assert [f.message for f in findings] == ["Antibody (anti-Bax) described without an RRID."]
 
     both = "We used anti-Bax (Abcam, ab32503) and anti-Bcl-2 (Abcam, ab182858)."
-    assert len(lint(both)) == 2
+    assert [f.message for f in lint(both)] == [
+        "Antibodies (anti-Bax, anti-Bcl-2) described without an RRID."
+    ]
 
 
 def test_supplier_before_antibody_is_still_flagged():
@@ -142,3 +144,94 @@ def test_antibody_word_in_a_subheading_is_not_flagged():
         "Human breast cancer cell line MCF-7 was cultured in DMEM (Invitrogen Corporation)."
     )
     assert lint(text) == []
+
+
+# --- Cases found by labelling real papers (December 2026) -------------------
+
+
+def test_antibody_list_with_one_supplier_at_the_end_is_reported_whole():
+    text = (
+        "Anti-AIF (113306), anti-BAX (109683), anti-histone (122148) and z-VAD-FMK "
+        "were purchased from GeneTex; anti-caspase-8 (ab138485), antibeclin 1 "
+        "(ab62557) and anti-P62 (ab155686) were purchased from Abcam."
+    )
+    messages = [f.message for f in lint(text)]
+    assert messages == [
+        "Antibodies (Anti-AIF, anti-BAX, anti-histone, anti-caspase-8, antibeclin, "
+        "anti-P62) described without an RRID."
+    ]
+
+
+def test_antibody_written_without_a_hyphen_after_a_host_species():
+    text = (
+        "The primary antibodies were rabbit anti-HMGB1 (1:500, Proteintech) and "
+        "mouse antiglial fibrillary acidic protein (GFAP, 1:2000, Sigma-Aldrich)."
+    )
+    messages = [f.message for f in lint(text)]
+    assert messages == ["Antibodies (anti-HMGB1, antiglial) described without an RRID."]
+
+
+def test_named_antibody_is_reported_by_name_not_as_antibody():
+    text = (
+        "The cells were stained with the following primary antibodies: rabbit "
+        "anti-RAGE antibody (1:200, Proteintech) and rat anti-F4/80 (1:200, Bio-Rad)."
+    )
+    messages = [f.message for f in lint(text)]
+    assert messages == ["Antibodies (anti-RAGE, anti-F4/80) described without an RRID."]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "An antimicrobial coating (Sigma, cat. no. 12345) was applied.",
+        "The anticoagulant heparin was purchased from Sigma-Aldrich.",
+        "Antibiotics (Thermo Fisher, cat. no. 15140122) were added to the medium.",
+    ],
+)
+def test_adjectives_without_a_hyphen_are_not_antibodies(text):
+    assert not any("ntibod" in f.message for f in lint(text))
+
+
+def test_cellosaurus_accession_counts_as_an_identifier():
+    text = (
+        "SK-Hep-1 cells (CVCL_0525) were purchased from the Cell Bank of the "
+        "Chinese Academy of Sciences (Shanghai, China)."
+    )
+    assert lint(text) == []
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "GPA (CAS No. 27741-01-1; PubChem CID 443354) is an iridoid glycoside.",
+        "We evaluated ECFP4, PubChem Fingerprint and MACCS keys for prediction.",
+        "Parameters were taken from the AMBER99SB-ILDN force field.",
+        "The AMBER14 force field was applied to the protein.",
+    ],
+)
+def test_names_that_are_not_the_database_or_program(text):
+    assert lint(text) == []
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("Structures were downloaded from the PubChem database.", "PubChem"),
+        ("Simulations were run with the AMBER 18 package.", "AMBER"),
+        ("Trajectories were analysed with AmberTools.", "AMBER"),
+    ],
+)
+def test_the_database_or_program_itself_is_still_reported(text, expected):
+    assert any(expected in f.message for f in lint(text))
+
+
+def test_a_flattened_table_is_not_read_as_a_sentence():
+    row = "Capsaicin Chili peppers Anti-lipogenic in HepG2 cells obtained from ATCC (144) "
+    table = "Compounds Source Effects Mechanism References " + row * 12
+    assert len(table) > 700
+    assert lint(table + "Data were plotted in GraphPad Prism 9.") == []
+    bullets = (
+        "Mus musculus n = 10 per group \u2022 \u2193 Tumor growth \u2022 \u2191 Bone marrow "
+        "\u2022 anti-Bax (Abcam, ab32503) (Hsu et al. 1997)"
+    )
+    assert lint(bullets) == []

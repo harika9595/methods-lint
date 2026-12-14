@@ -12,7 +12,7 @@ import re
 from typing import List, Pattern, Tuple
 
 from ..model import Document, Finding, Sentence
-from .base import Rule, register
+from .base import Rule, prose_sentences, register
 
 # --- RRIDs already present -------------------------------------------------
 
@@ -20,11 +20,21 @@ _RRID_ANY = re.compile(r"\bRRID\s*:\s*[A-Za-z]+[_:]?\s*\w+", re.IGNORECASE)
 _RRID_ANTIBODY = re.compile(r"\bRRID\s*:\s*AB_\d+", re.IGNORECASE)
 _RRID_CELL_LINE = re.compile(r"\bRRID\s*:\s*CVCL_\w+", re.IGNORECASE)
 _RRID_SOFTWARE = re.compile(r"\bRRID\s*:\s*SCR_\d+", re.IGNORECASE)
+# A Cellosaurus accession identifies a cell line even without the "RRID:" prefix.
+_CELLOSAURUS_ACCESSION = re.compile(r"\bCVCL_[A-Z0-9]{4}\b")
 
 # --- Antibodies ------------------------------------------------------------
 
 _ANTIBODY = re.compile(
-    r"\banti-[^\s,;:()\[\]]+|\bantibod(?:y|ies)\b|\bmAbs?\b", re.IGNORECASE
+    r"\banti-[^\s,;:()\[\]]+|\bantibod(?:y|ies)\b|\bmAbs?\b"
+    r"|\banti(?!bod)[a-z]{4,}",  # "antibeclin", "antiglial": checked further below
+    re.IGNORECASE,
+)
+_ANTIBODY_WORD = re.compile(r"^(?:antibod(?:y|ies)|mAbs?)$", re.IGNORECASE)
+_HOST_BEFORE = re.compile(
+    r"\b(?:rabbit|mouse|goat|rat|donkey|sheep|chicken|hamster|guinea\s+pig|"
+    r"monoclonal|polyclonal)\s+$",
+    re.IGNORECASE,
 )
 # "anti-inflammatory", "anti-cancer" and the like describe effects, not reagents.
 _ANTI_ADJECTIVE = re.compile(
@@ -114,7 +124,7 @@ _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("Schrödinger", re.compile(r"\bSchr(?:ö|o\u0308|[€¨]?o)dinger\b")),
     ("UCSF Chimera", re.compile(r"\bUCSF\s+Chimera(?:X)?\b|\bChimeraX\b")),
     ("VMD", re.compile(r"\bVMD\b")),
-    ("AMBER", re.compile(r"\bAMBER\s*(?:\d|software|package|force|tools?)|\bAmberTools\b")),
+    ("AMBER", re.compile(r"\bAMBER\s*(?:\d{1,2}\b(?!\s*force)|software|package|suite|tools?\b)|\bAmberTools\b")),
     ("Open Babel", re.compile(r"\bOpen\s?Babel\b", re.IGNORECASE)),
     ("ChemDraw", re.compile(r"\bChemDraw\b", re.IGNORECASE)),
     ("LigPlot", re.compile(r"\bLigPlot\+?", re.IGNORECASE)),
@@ -138,7 +148,7 @@ _DATABASES: List[Tuple[str, Pattern[str]]] = [
     ("SwissDock", re.compile(r"\bSwissDock\b")),
     ("KEGG", re.compile(r"\bKEGG\b|\bKyoto\s+Encyclopedia\s+of\s+Genes\s+and\s+Genomes\b")),
     ("UniProt", re.compile(r"\bUniProt(?:KB)?\b(?!\s*(?::|IDs?\b|accession|AC\b|entry|entries))")),
-    ("PubChem", re.compile(r"\bPubChem\b")),
+    ("PubChem", re.compile(r"\bPubChem\b(?!\s*(?i:CIDs?\b|SIDs?\b|AIDs?\b|IDs?\b|fingerprints?\b|compound\s+(?:ID|identifier)|substructure))")),
     ("DrugBank", re.compile(r"\bDrugBank\b")),
     ("ChEMBL", re.compile(r"\bChEMBL\b")),
     ("BindingDB", re.compile(r"\bBindingDB\b")),
@@ -191,46 +201,59 @@ class MissingRRID(Rule):
     )
 
     def check(self, doc: Document) -> List[Finding]:
+        sentences = prose_sentences(doc)
         findings: List[Finding] = []
-        for sentence in doc.sentences:
+        for sentence in sentences:
             findings.extend(self._antibody(sentence))
             findings.extend(self._cell_line(sentence))
             findings.extend(self._organism(sentence))
-        findings.extend(self._named(doc, "Software", _SOFTWARE))
-        findings.extend(self._named(doc, "Database or web tool", _DATABASES))
+        findings.extend(self._named(sentences, "Software", _SOFTWARE))
+        findings.extend(self._named(sentences, "Database or web tool", _DATABASES))
         return findings
 
     def _antibody(self, sentence: Sentence) -> List[Finding]:
-        """Flag each antibody whose own description lacks an RRID.
+        """One finding per sentence, naming every antibody that lacks an RRID.
 
-        An antibody's description runs from its mention to the next antibody
-        mention, so "anti-A (Abcam, ab1) and anti-B (Abcam, ab2, RRID:AB_2)"
-        flags anti-A only.
+        The sentence must carry a supplier or a catalogue number, which shows
+        that specific products are being described. An antibody's description
+        runs from its name to the next antibody's name, so "anti-A (Abcam,
+        ab1) and anti-B (Abcam, ab2, RRID:AB_2)" reports anti-A only.
         """
         text = sentence.text
-        mentions = [
-            m for m in _ANTIBODY.finditer(text) if not _ANTI_ADJECTIVE.match(m.group())
-        ]
+        if not (_VENDOR.search(text) or _CATALOG.search(text)):
+            return []
+        mentions = [m for m in _ANTIBODY.finditer(text) if _is_antibody(m, text)]
         if not mentions:
             return []
-        findings = []
-        for i, mention in enumerate(mentions):
-            stop = mentions[i + 1].start() if i + 1 < len(mentions) else len(text)
-            span = text[mention.start() : stop]
-            if _RRID_ANTIBODY.search(span):
-                continue
-            if _VENDOR.search(span) or _CATALOG.search(span):
-                findings.append(self._make("Antibody", mention, sentence, _FIX_ANTIBODY))
-        if findings or _RRID_ANTIBODY.search(text):
-            return findings
-        # Supplier named before the antibody: "Abcam anti-X was used".
-        if _VENDOR.search(text) or _CATALOG.search(text):
+        named = [m for m in mentions if not _ANTIBODY_WORD.match(m.group())]
+        if not named:
+            # Only the word "antibody": "primary antibodies for X (Abcam), Y (CST)".
+            if _RRID_ANTIBODY.search(text):
+                return []
             return [self._make("Antibody", mentions[0], sentence, _FIX_ANTIBODY)]
-        return []
+        missing = []
+        for i, mention in enumerate(named):
+            stop = named[i + 1].start() if i + 1 < len(named) else len(text)
+            if not _RRID_ANTIBODY.search(text[mention.start() : stop]):
+                missing.append(mention)
+        if not missing:
+            return []
+        if len(missing) == 1:
+            return [self._make("Antibody", missing[0], sentence, _FIX_ANTIBODY)]
+        names = ", ".join(m.group() for m in missing)
+        return [
+            self.finding(
+                f"Antibodies ({names}) described without an RRID.",
+                sentence=text,
+                start=sentence.start + missing[0].start(),
+                end=sentence.start + missing[0].end(),
+                suggestion=_FIX_ANTIBODY,
+            )
+        ]
 
     def _cell_line(self, sentence: Sentence) -> List[Finding]:
         text = sentence.text
-        if _RRID_CELL_LINE.search(text):
+        if _RRID_CELL_LINE.search(text) or _CELLOSAURUS_ACCESSION.search(text):
             return []
         source = _CELL_SOURCE.search(text)
         if not source or not _CELL_WORD.search(text):
@@ -248,14 +271,14 @@ class MissingRRID(Rule):
         return [self._make("Animal strain", strain, sentence, _FIX_ORGANISM,
                            what="Animal strain ({match}) and supplier given")]
 
-    def _named(self, doc: Document, kind: str, catalogue) -> List[Finding]:
+    def _named(self, sentences: List[Sentence], kind: str, catalogue) -> List[Finding]:
         """One finding per program or database, and only if none of its
         mentions in the document carries an RRID."""
         findings: List[Finding] = []
         for display, pattern in catalogue:
             first = None
             identified = False
-            for sentence in doc.sentences:
+            for sentence in sentences:
                 m = pattern.search(sentence.text)
                 if not m:
                     continue
@@ -290,3 +313,20 @@ class MissingRRID(Rule):
             end=sentence.start + match.end(),
             suggestion=fix,
         )
+
+
+def _is_antibody(match, text: str) -> bool:
+    """Tell an antibody name from an adjective such as "anti-inflammatory"."""
+    word = match.group()
+    if _ANTIBODY_WORD.match(word):
+        return True
+    if word[4:5] == "-":
+        return not _ANTI_ADJECTIVE.match(word)
+    # No hyphen ("antibeclin 1", "antiglial ..."): most such words are
+    # adjectives, so ask for a host species before or a catalogue number after.
+    if _ANTI_ADJECTIVE.match("anti-" + word[4:]):
+        return False
+    return bool(
+        _HOST_BEFORE.search(text[: match.start()])
+        or _CATALOG.search(text[match.end() : match.end() + 40])
+    )

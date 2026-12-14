@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+Fixes found by labelling 91 findings from 30 papers by hand.
+
+- **ML002:** a sentence that lists several antibodies now gives one finding
+  that names all of them. Before, only the antibodies next to a supplier or a
+  catalogue number were reported, and the rest of the list was missed.
+- **ML002:** antibodies written without a hyphen ("antibeclin 1 (ab62557)",
+  "mouse antiglial fibrillary acidic protein") are recognised.
+- **ML002:** a Cellosaurus accession next to a cell line (`CVCL_0525`) counts
+  as an identifier, with or without the `RRID:` prefix.
+- **ML002:** "PubChem CID", "PubChem Fingerprint" and AMBER force fields
+  ("AMBER99SB") are no longer reported as use of the database or program.
+- **ML001, ML002:** tables that a PDF turns into one very long line are
+  skipped, because their rows usually summarise other people's work.
+
 ## 0.1.0a1
 
 First alpha release.

@@ -108,7 +108,7 @@ _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("SnapGene", re.compile(r"\bSnapGene\b", re.IGNORECASE)),
     ("BioRender", re.compile(r"\bBioRender\b", re.IGNORECASE)),
     ("NIS-Elements", re.compile(r"\bNIS[- ]Elements\b", re.IGNORECASE)),
-("CompuSyn", re.compile(r"\bCompuSyn\b", re.IGNORECASE)),
+    ("CompuSyn", re.compile(r"\bCompuSyn\b", re.IGNORECASE)),
     ("Discovery Studio", re.compile(r"\bDiscovery\s+Studio\b")),
     ("PyRx", re.compile(r"\bPyRx\b")),
     ("Schrödinger", re.compile(r"\bSchr(?:ö|o\u0308|[€¨]?o)dinger\b")),

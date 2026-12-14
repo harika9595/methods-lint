@@ -7,8 +7,11 @@ You need Python 3.9 or newer.
 To use the tool:
 
 ```bash
-pip install methods-lint
+pip install --pre methods-lint
 ```
+
+`--pre` is needed while the only releases are alpha versions; pip skips
+those unless asked.
 
 To work on the code:
 

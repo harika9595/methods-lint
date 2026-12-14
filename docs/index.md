@@ -36,7 +36,7 @@ not enough to quote precision or recall.
 ## In one minute
 
 ```bash
-pip install methods-lint
+pip install --pre methods-lint
 methods-lint update-data
 methods-lint paper.docx
 ```

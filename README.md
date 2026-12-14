@@ -22,7 +22,7 @@ Full documentation is in the [docs](https://github.com/harika9595/methods-lint/b
 ## Install
 
 ```bash
-pip install methods-lint
+pip install --pre methods-lint
 ```
 
 To work on the code instead:

@@ -143,8 +143,9 @@ def score(rows: List[dict], misses: Optional[List[dict]] = None) -> Dict[str, di
     """Per-rule counts and precision from a labelled sheet.
 
     Precision = correct / (correct + wrong). Rows marked ``unsure`` or left
-    blank are counted but do not enter the precision. If ``misses`` is given,
-    recall = correct / (correct + missed) is added.
+    blank are counted but do not enter the precision. Recall = correct /
+    (correct + missed) is given for each rule that has misses recorded, and
+    for no other rule and not overall.
     """
     result: Dict[str, dict] = {}
     for row in rows:
@@ -176,8 +177,12 @@ def score(rows: List[dict], misses: Optional[List[dict]] = None) -> Dict[str, di
         judged = entry["correct"] + entry["wrong"]
         entry["precision"] = entry["correct"] / judged if judged else None
         entry["precision_ci"] = wilson(entry["correct"], judged) if judged else None
-        found = entry["correct"] + entry["missed"]
-        entry["recall"] = entry["correct"] / found if misses is not None and found else None
+        entry["recall"] = None
+    # Recall is only meaningful for a rule whose misses were looked for and
+    # written down. A rule with none recorded would otherwise show 100%.
+    for rule, entry in result.items():
+        if rule != "ALL" and entry["missed"]:
+            entry["recall"] = entry["correct"] / (entry["correct"] + entry["missed"])
     return result
 
 
@@ -201,19 +206,114 @@ def format_score(result: Dict[str, dict]) -> str:
     invalid = result["ALL"]["invalid"]
     if invalid:
         lines.append(f"{invalid} row(s) have a verdict other than: {', '.join(VERDICTS)}.")
+    without = [r for r in sorted(result) if r != "ALL" and result[r]["recall"] is None]
+    if any(result[r]["recall"] is not None for r in result) and without:
+        lines.append(f"No misses were recorded for {', '.join(without)}, so no recall is shown for them.")
     if result["ALL"]["blank"]:
         lines.append("Blank rows are not labelled yet; the figures cover labelled rows only.")
     return "\n".join(lines)
 
 
+# What to look for in the whole paper when a finding says a statement is
+# missing. These searches are wider than the rule's own, so that the person
+# labelling sees near misses ("verified", "allocated") and can judge them.
+_EVIDENCE_TERMS = [
+    ("authentication", r"authenticat|\bSTR\b|short tandem|karyotyp|verified|validated|identity|certificate"),
+    ("mycoplasma", r"mycoplasma|contaminat"),
+    ("randomisation", r"random|allocat|assigned"),
+    ("blinding", r"blind|masked|unaware"),
+    ("sample size", r"sample[- ]size|\bpower(?:ed)?\b|number of (?:animals|mice|rats)|a priori|resource equation"),
+    ("sex of the animals", r"\b(?:fe)?males?\b|\bsex(?:es)?\b|\bgender\b"),
+    ("ethical approval", r"ethic|approv|committee|review board|\bIRB\b|IACUC|Helsinki|(?:project|personal|home office)\s+licen[cs]e|guidelines?"),
+    ("informed consent", r"consent|waive"),
+]
+_MAX_EVIDENCE = 5
+
+
+def evidence_terms(message: str) -> Optional[str]:
+    """The search pattern for a "does not mention ..." finding, or None."""
+    missing = message.partition("does not mention")[2].lower()
+    if not missing:
+        return None
+    for key, pattern in _EVIDENCE_TERMS:
+        if key in missing:
+            return pattern
+    return None
+
+
+def search_paper(text: str, pattern: str, limit: int = _MAX_EVIDENCE) -> Tuple[int, List[str]]:
+    """Return (number of matching sentences, the first ``limit`` of them)."""
+    from methods_lint.extract import split_sentences, strip_references
+
+    regex = re.compile(pattern, re.IGNORECASE)
+    hits = [s.text for s in split_sentences(strip_references(text)) if regex.search(s.text)]
+    return len(hits), hits[:limit]
+
+
+def paper_evidence(sheet: Path):
+    """Build the function that ``label`` uses to search a paper's full text.
+
+    The report for each paper sits next to the sheet and records where the
+    paper is on this computer. Returns None for a finding that needs no
+    search, and a short explanation when the paper cannot be read.
+    """
+    texts: Dict[str, Optional[str]] = {}
+
+    def text_of(paper: str) -> Optional[str]:
+        if paper not in texts:
+            texts[paper] = None
+            try:
+                report = json.loads((sheet.parent / f"{paper}.json").read_text(encoding="utf-8"))
+                from methods_lint.extract import read_text
+
+                texts[paper] = read_text(Path(report["source"]))
+            except Exception:  # a missing report, a moved paper, an unreadable PDF
+                pass
+        return texts[paper]
+
+    def find(row: dict):
+        pattern = evidence_terms(row.get("message", ""))
+        if pattern is None:
+            return None
+        text = text_of(row["paper"])
+        if text is None:
+            return "The paper could not be opened, so it was not searched."
+        return search_paper(text, pattern)
+
+    return find
+
+
+def _show_evidence(found, show, fill) -> None:
+    if found is None:
+        return
+    show("")
+    show("Correct only if the authors did this kind of work themselves AND the")
+    show("statement is missing from the whole paper.")
+    if isinstance(found, str):
+        show(found)
+        return
+    count, sentences = found
+    if not count:
+        show("Search of the whole paper for related words: nothing found.")
+        return
+    shown = "" if count <= len(sentences) else f", first {len(sentences)} shown"
+    show(f"Search of the whole paper for related words: {count} sentence(s){shown}.")
+    for sentence in sentences:
+        if len(sentence) > 300:
+            sentence = sentence[:300].rstrip() + " ..."
+        show(fill(sentence, 72, initial_indent="  - ", subsequent_indent="    "))
+
+
 _KEYS = {"c": "correct", "w": "wrong", "u": "unsure"}
 
 
-def label_interactively(sheet: Path, ask=input, show=print) -> int:
+def label_interactively(sheet: Path, ask=input, show=print, evidence=None) -> int:
     """Go through the unlabelled rows one by one in the terminal.
 
     Each answer is saved straight away, so you can stop with ``q`` and carry
     on later; rows that already have a verdict are not shown again.
+    For a finding that says the paper does not mention something, ``evidence``
+    searches the whole paper and the matching sentences are shown too.
     Returns the number of rows labelled in this session.
     """
     import textwrap
@@ -223,9 +323,12 @@ def label_interactively(sheet: Path, ask=input, show=print) -> int:
         row for row in rows
         if row.get("rule_id") != "(none)" and not (row.get("verdict") or "").strip()
     ]
-    total = sum(1 for row in rows if row.get("rule_id") != "(none)")
+    findings = [row for row in rows if row.get("rule_id") != "(none)"]
+    total = len(findings)
     done = total - len(todo)
     labelled = 0
+    if evidence is None:
+        evidence = paper_evidence(sheet)
     if not todo:
         show("Every finding already has a verdict.")
         return 0
@@ -235,13 +338,15 @@ def label_interactively(sheet: Path, ask=input, show=print) -> int:
     for row in todo:
         show("")
         show("-" * 72)
-        show(f"Finding {done + labelled + 1} of {total}   [{row['rule_id']}]")
+        number = next(i for i, other in enumerate(findings, 1) if other is row)
+        show(f"Finding {number} of {total}   [{row['rule_id']}]")
         show(f"Paper:    {row['paper']}")
         show(textwrap.fill(row["message"], 72, initial_indent="Claim:    ",
                            subsequent_indent="          "))
         if row.get("sentence"):
             show(textwrap.fill(row["sentence"], 72, initial_indent="Sentence: ",
                                subsequent_indent="          "))
+        _show_evidence(evidence(row), show, textwrap.fill)
         while True:
             try:
                 answer = ask("c / w / u / s / q > ").strip()

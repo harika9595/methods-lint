@@ -67,6 +67,10 @@ def test_score_counts_and_precision():
     with_misses = labelling.score(rows, [{"rule_id": "ML001", "what_was_missed": "KB cells"}])
     assert with_misses["ML001"]["recall"] == pytest.approx(0.75)
     assert "ML001" in labelling.format_score(with_misses)
+    # A rule with no misses recorded gets no recall, and neither does the total.
+    assert with_misses["ML002"]["recall"] is None
+    assert with_misses["ALL"]["recall"] is None
+    assert "No misses were recorded for ML002" in labelling.format_score(with_misses)
 
 
 def test_wilson_interval():
@@ -133,3 +137,70 @@ def test_label_skip_and_end_of_input(tmp_path):
 
     assert labelling.label_interactively(sheet, ask=ask, show=lambda _: None) == 1
     assert [r["verdict"] for r in labelling.read_csv(sheet)] == ["", "correct", "", ""]
+
+
+def test_evidence_terms_follow_the_claim():
+    claim = "The methods describe cell culture, but the paper does not mention {}."
+    assert "mycoplasma" in labelling.evidence_terms(claim.format("mycoplasma testing"))
+    assert "random" in labelling.evidence_terms(
+        claim.format("how animals were allocated to groups (randomisation)"))
+    assert "consent" in labelling.evidence_terms(claim.format("informed consent"))
+    assert labelling.evidence_terms("Software (ImageJ) named without an RRID.") is None
+
+
+def test_search_paper_finds_near_misses_and_ignores_references():
+    text = (
+        "Methods\nCells were grown in DMEM. Their identity was verified by the supplier.\n"
+        "Results\nNothing else.\n" + "Filler line.\n" * 30 +
+        "References\n1. Smith J. Cell line authentication. Nature 2010.\n"
+    )
+    count, sentences = labelling.search_paper(text, labelling.evidence_terms(
+        "The methods describe cell culture, but the paper does not mention cell line authentication."))
+    assert count == 1
+    assert sentences == ["Their identity was verified by the supplier."]
+
+
+def test_label_shows_what_a_search_of_the_paper_found(tmp_path):
+    paper = tmp_path / "paper.txt"
+    paper.write_text(
+        "Methods\nMice were housed in cages. Mice were allocated to groups by weight.\n"
+        "Results\nNone.\n", encoding="utf-8")
+    report = {"source": str(paper), "findings": []}
+    (tmp_path / "p.json").write_text(json.dumps(report), encoding="utf-8")
+    rows = [
+        {"paper": "p", "rule_id": "ML003", "severity": "warning", "sentence": "Mice were housed in cages.",
+         "message": "The methods describe animal experiments, but the paper does not "
+                    "mention how animals were allocated to groups (randomisation).",
+         "verdict": "", "notes": ""},
+        {"paper": "p", "rule_id": "ML003", "severity": "warning", "sentence": "Mice were housed in cages.",
+         "message": "The methods describe animal experiments, but the paper does not mention blinding.",
+         "verdict": "", "notes": ""},
+        {"paper": "gone", "rule_id": "ML003", "severity": "warning", "sentence": "Cells.",
+         "message": "The methods describe cell culture, but the paper does not mention mycoplasma testing.",
+         "verdict": "", "notes": ""},
+        {"paper": "p", "rule_id": "ML002", "severity": "warning", "sentence": "ImageJ was used.",
+         "message": "Software (ImageJ) named without an RRID.", "verdict": "", "notes": ""},
+    ]
+    sheet = tmp_path / "labelling.csv"
+    labelling.write_csv(sheet, labelling.COLUMNS, rows)
+    shown = []
+    answers = iter(["w", "s", "s", "c"])
+    labelling.label_interactively(sheet, ask=lambda _: next(answers), show=shown.append)
+    text = "\n".join(shown)
+    assert "related words: 1 sentence(s)." in text
+    assert "  - Mice were allocated to groups by weight." in text
+    assert "related words: nothing found." in text
+    assert "could not be opened" in text
+    assert text.count("Correct only if") == 3  # not shown for the ImageJ finding
+    # A skipped finding keeps its own number.
+    assert "Finding 2 of 4" in text and "Finding 3 of 4" in text and "Finding 4 of 4" in text
+
+
+def test_a_publishing_licence_is_not_ethics_evidence():
+    pattern = labelling.evidence_terms(
+        "The methods describe animal experiments, but the paper does not mention "
+        "ethical approval for the animal work.")
+    text = ("This is an open access article under the Creative Commons License. "
+            "Work was done under a Home Office project licence.")
+    assert labelling.search_paper(text, pattern) == (
+        1, ["Work was done under a Home Office project licence."])

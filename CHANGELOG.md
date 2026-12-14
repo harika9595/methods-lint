@@ -15,6 +15,12 @@ Fixes found by labelling 91 findings from 30 papers by hand.
   ("AMBER99SB") are no longer reported as use of the database or program.
 - **ML001, ML002:** tables that a PDF turns into one very long line are
   skipped, because their rows usually summarise other people's work.
+- **ML002:** RDKit, Biopython and Meta-DiSc are recognised.
+- **Evaluation:** for a "paper does not mention ..." finding, the labeller
+  searches the whole paper and shows the sentences with related words. A
+  skipped finding keeps its own number.
+- **Evaluation:** recall is shown only for a rule that has misses recorded.
+  Before, a rule with none recorded showed 100%.
 
 ## 0.1.0a1
 

@@ -52,6 +52,12 @@ finding for now and `q` stops. Every answer is saved at once, so you can stop
 and carry on later from where you left off. To add a note, type it after the
 letter: `w RRID is given in the next sentence`.
 
+When a finding says the paper does not mention something (ML003), one sentence
+cannot show that. The labeller then searches the whole paper for related
+words and lists the sentences it finds, so that you can judge whether the
+statement is there in other words. This works while the papers are still
+where they were when the reports were made.
+
 You can instead open `labelling.csv` in a spreadsheet program and type one
 word in the `verdict` column of each row. Save it as CSV under the same name.
 

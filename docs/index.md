@@ -29,9 +29,9 @@ Alpha. Three rules work:
 | ML002 | missing-rrid | Antibodies, cell lines, animal strains, software and databases described without an RRID |
 | ML003 | rigor-statements | Rigor statements the paper never makes, such as randomisation, blinding, sample size, ethics, cell line authentication |
 
-Accuracy has not been measured yet. The rules have automated tests and have
-been tried on a small number of real papers, which is enough to find bugs but
-not enough to quote precision or recall.
+A first check on 30 hand-labelled papers found ML002 right in 92% of its
+findings and ML003 in 76%, with too few ML001 findings to judge. The check is
+small and has limits; see [evaluation](evaluation.md#results-so-far).
 
 ## In one minute
 

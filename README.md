@@ -4,14 +4,48 @@ An offline linter for the methods section of biomedical manuscripts. It reads
 a `.docx`, `.pdf`, `.txt` or `.md` file, finds the methods section and reports
 reporting problems with the sentence each one came from.
 
-**Status: alpha.** Three rules work today. Precision and recall have not
-been measured yet, so treat every finding as a prompt to check, not a verdict.
+**Status: alpha.** Three rules work today. A first hand-labelled check on 30
+papers is reported under [Accuracy](#accuracy). It is small, so treat every
+finding as a prompt to check, not a verdict.
 
 | Rule | Name | What it flags | Status |
 |---|---|---|---|
 | ML001 | problematic-cell-line | Cell lines that Cellosaurus marks as misidentified or contaminated | Working |
 | ML002 | missing-rrid | Antibodies, cell lines, animal strains and software described without an RRID | Working |
 | ML003 | rigor-statements | Rigor statements the paper never makes: randomisation, blinding, sample size, sex, ethics, consent, cell line authentication, mycoplasma testing | Working |
+
+## Accuracy
+
+Measured on version 0.1.0a1: 126 findings from 30 research papers were each
+judged by hand as correct or wrong.
+
+| Rule | Findings judged | Correct | Precision | 95% interval | Recall |
+|---|---|---|---|---|---|
+| ML002 missing-rrid | 87 | 80 | 92% | 84–96% | at most 81% |
+| ML003 rigor-statements | 34 (1 more unsure) | 26 | 76% | 60–88% | not measured |
+| ML001 problematic-cell-line | 4 | 2 | 50% | 15–85% | not measured |
+
+Precision is how often a reported finding was right. Recall is how many of the
+real problems were reported.
+
+How far to trust these figures:
+
+- One person labelled the findings, guided by the tool's author. Nobody
+  independent has checked the labels.
+- The 30 papers were a random sample of the labeller's own collection, mostly
+  pharmacology, cancer biology and computational chemistry.
+- Four findings are too few to say anything about ML001.
+- The recall figure for ML002 is an upper limit: misses were looked for only
+  in sentences that already had a finding. For the other rules nobody looked.
+- For ML003, "the paper does not mention X" was judged from a keyword search
+  of the paper's text, not from reading each paper in full.
+- Fixes made after 0.1.0a1 (see the changelog) came from these labels, so the
+  same papers cannot be used to measure the next version fairly.
+
+Most wrong findings had one cause: the text was about work the authors did
+not do themselves (a review's summary table, a registry report, a tool that
+only predicts toxicity in cell lines). The method, and how to repeat it on
+your own papers, is in [docs/evaluation.md](https://github.com/harika9595/methods-lint/blob/main/docs/evaluation.md).
 
 ## Documentation
 
@@ -106,7 +140,8 @@ present:
   sentence also gives a supplier or a catalogue number. Words such as
   `anti-inflammatory` or `anti-cancer` are ignored.
 - **Cell lines:** cells are mentioned together with a repository (ATCC, DSMZ,
-  ECACC, JCRB, NCCS, ...).
+  ECACC, JCRB, NCCS, ...). A Cellosaurus accession in the sentence
+  (`CVCL_0525`) counts as an identifier, with or without `RRID:`.
 - **Animal strains:** a strain (BALB/c, C57BL/6, Wistar, ...) is mentioned
   together with a supplier.
 - **Software and databases:** a known program (GraphPad Prism, ImageJ, FlowJo,
@@ -114,9 +149,14 @@ present:
   named and none of its mentions in the document carries an RRID. Each one is
   reported once. Not every tool has an RRID; the finding asks you to check.
 
-Each antibody is judged on its own description, so a sentence listing two
-antibodies with one RRID still flags the other. The rule does not yet check
-that an RRID is the correct one for the resource.
+A sentence that lists several antibodies gives one finding that names every
+antibody without an RRID. Each antibody is judged on its own description, so
+a sentence listing two antibodies with one RRID still reports the other. The
+rule does not yet check that an RRID is the correct one for the resource.
+
+ML001 and ML002 skip text that looks like a table read out of a PDF (one very
+long line, or a line full of bullets and arrows), because such rows usually
+summarise other people's work.
 
 ## How ML003 decides
 

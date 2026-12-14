@@ -2,7 +2,8 @@
 
 ## Unreleased
 
-Fixes found by labelling 91 findings from 30 papers by hand.
+Fixes found by labelling 126 findings from 30 papers by hand. The results
+are in the README and in `docs/evaluation.md`.
 
 - **ML002:** a sentence that lists several antibodies now gives one finding
   that names all of them. Before, only the antibodies next to a supplier or a

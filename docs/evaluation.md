@@ -97,6 +97,43 @@ precision.
 - The sample comes from whatever papers were in the folder. It describes
   those fields and journals, not the whole literature.
 
+## Results so far
+
+Version 0.1.0a1, December 2026. Thirty papers were sampled at random (seed
+2026) from 110 research papers with a methods section; the three papers used
+while writing the rules were left out. All 126 findings were labelled by one
+person, guided by the tool's author.
+
+| Rule | Correct | Wrong | Unsure | Precision | 95% interval | Recall |
+|---|---|---|---|---|---|---|
+| ML001 | 2 | 2 | 0 | 50.0% | 15.0–85.0% | not measured |
+| ML002 | 80 | 7 | 0 | 92.0% | 84.3–96.0% | 80.8% (upper limit) |
+| ML003 | 26 | 8 | 1 | 76.5% | 60.0–87.6% | not measured |
+| All | 108 | 17 | 1 | 86.4% | 79.3–91.3% | |
+
+What the wrong findings were:
+
+- **ML001 (2):** a cell line named in a review's summary table of other
+  people's studies.
+- **ML002 (7):** background text read as methods in one paper (3); a cell
+  line given with a `CVCL_` accession but no `RRID:` prefix (1); "PubChem
+  CID" and "PubChem Fingerprint" read as use of the database (2); an AMBER
+  force field read as the AMBER program (1).
+- **ML003 (8):** a review article (3); a registry statistics report with no
+  participants recruited (2); a computational paper that only predicted
+  toxicity in cell lines (2); randomisation of zebrafish embryos that the rule
+  did not recognise (1).
+
+What was missed (ML002, 19 recorded): tools not in the rule's list, such as
+Gene Ontology, TCGA, limma, RDKit and Biopython (11), and antibodies in a
+list whose supplier is named once at the end, or written without a hyphen (8).
+Misses were looked for only in sentences that already had a finding, so the
+true recall is lower than 80.8%.
+
+Limits of this check: one labeller, not independent of the author; papers
+from one person's collection; ML003 verdicts rest on a keyword search of each
+paper's text; and 4 findings say almost nothing about ML001.
+
 ## Keep the sheet private
 
 The sheet quotes sentences from the papers. Keep `reports/` out of version

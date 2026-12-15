@@ -215,13 +215,18 @@ def strip_references(text: str) -> str:
     return text if cut is None else text[:cut].rstrip()
 
 
+_ABSTRACT_WORD = re.compile(r"\b(?:Abstract|ABSTRACT)\b")
+_LABEL_CHARS = 300
+
+
 def find_methods(text: str) -> Tuple[str, Optional[str]]:
     """Return (methods_text, heading).
 
     A methods section runs from a methods heading to the next top-level
     heading. A paper can have several such headings (a structured abstract
     has its own short "Methods" paragraph), so the longest section wins.
-    A heading line that occurs three times or more is not a section heading.
+    A heading line that occurs three times or more is not a section heading,
+    and neither is an article-type label printed above the abstract.
     If no heading is found, returns (text, None).
     """
     lines = text.splitlines(keepends=True)
@@ -231,12 +236,27 @@ def find_methods(text: str) -> Tuple[str, Optional[str]]:
     for line in lines:
         key = line.strip().lower()
         repeats[key] = repeats.get(key, 0) + 1
-    best_body, best_heading = "", None
+    # A journal prints the article type ("METHODOLOGY", "Methods") above the
+    # title. Such a label comes before the abstract; a methods section never does.
+    abstract = _ABSTRACT_WORD.search(text)
+    label_zone = abstract.start() if abstract else 0
+    candidates = []
+    position = 0
     for i, line in enumerate(lines):
-        if not _is_heading(line, _METHODS_HEADING):
-            continue
-        if repeats[line.strip().lower()] >= 3:
-            continue
+        if (
+            _is_heading(line, _METHODS_HEADING)
+            and repeats[line.strip().lower()] < 3
+            and position >= label_zone
+        ):
+            candidates.append((i, position))
+        position += len(line)
+    # With no "Abstract" to go by, a heading in the first lines is a label if
+    # a second methods heading follows it.
+    if not abstract and len(candidates) > 1 and candidates[0][1] < _LABEL_CHARS:
+        candidates = candidates[1:]
+    best_body, best_heading = "", None
+    for i, _ in candidates:
+        line = lines[i]
         end_line = len(lines)
         for j in range(i + 1, len(lines)):
             if _is_heading(lines[j], _NEXT_HEADING):

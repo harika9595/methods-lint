@@ -25,6 +25,9 @@ are in the README and in `docs/evaluation.md`.
   report says so in a note, and the JSON report has an `is_review` field.
 - A heading line that occurs three times or more ("Experimental" at the top
   of each page of a table) is no longer taken for the methods heading.
+- An article-type label printed above the abstract ("METHODOLOGY") is no
+  longer taken for the methods heading. Before, the introduction of such a
+  paper was checked as if it were methods.
 - **ML003:** randomisation of embryos, larvae, litters, cages or tanks counts.
 - **ML002:** RDKit, Biopython and Meta-DiSc are recognised.
 - **Evaluation:** for a "paper does not mention ..." finding, the labeller

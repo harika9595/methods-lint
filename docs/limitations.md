@@ -22,6 +22,9 @@
 - A heading must be short and start with a capital letter or a number. This
   stops a word from a wrapped title ("... and computational / methods") from
   being read as a heading.
+- A heading that comes before the abstract is ignored. Some journals print
+  the article type ("METHODOLOGY") above the title, and it looks like a
+  methods heading.
 - A heading line that occurs three times or more is ignored. A table headed
   "Experimental model" can put the word "Experimental" alone on a line at the
   top of every page it runs over.

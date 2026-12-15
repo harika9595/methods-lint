@@ -213,3 +213,32 @@ def test_repeated_table_header_is_not_a_methods_heading():
     # A heading that appears once or twice is still a heading.
     paper = "Abstract\nShort.\nExperimental\nRats were housed in cages.\nResults\nNone.\n"
     assert find_methods(paper) == ("Rats were housed in cages.", "Experimental")
+
+
+def test_article_type_label_above_the_abstract_is_not_the_methods_heading():
+    from methods_lint.extract import find_methods
+
+    paper = (
+        "Bento et al. J Cheminform (2020) 12:51\n"
+        "METHODOLOGY\n"
+        "An open source pipeline. Abstract Background: ChEMBL is a database.\n"
+        "Introduction\n" + "ChEMBL contains data from BindingDB and PubChem.\n" * 20 +
+        "Methods\n"
+        "Three components were developed using RDKit.\n"
+        "Results and discussion\n"
+        "It works.\n"
+    )
+    assert find_methods(paper) == ("Three components were developed using RDKit.", "Methods")
+
+
+def test_label_without_an_abstract_gives_way_to_a_later_methods_heading():
+    from methods_lint.extract import find_methods
+
+    paper = (
+        "METHODOLOGY\n" + "Background text about databases.\n" * 20 +
+        "Methods\nCells were cultured in DMEM.\nResults\nNone.\n"
+    )
+    assert find_methods(paper) == ("Cells were cultured in DMEM.", "Methods")
+    # A file that holds only a methods section still starts with its heading.
+    only = "Methods\nCells were cultured in DMEM.\nResults\nNone.\n"
+    assert find_methods(only) == ("Cells were cultured in DMEM.", "Methods")

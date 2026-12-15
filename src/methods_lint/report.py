@@ -28,6 +28,11 @@ def _notes(doc: Document, skipped: Skipped) -> List[str]:
         notes.append(f"Checked the section headed '{doc.methods_heading}' ({count}).")
     else:
         notes.append(f"Checked the whole document ({count}).")
+    if doc.is_review and n:
+        notes.append(
+            "This looks like a review article. Cell lines, antibodies and tools "
+            "named in it may belong to other people's studies."
+        )
     for rule_id, name, reason in skipped:
         notes.append(f"{rule_id} {name} skipped: {reason}.")
     return notes
@@ -63,6 +68,7 @@ def as_json(doc: Document, findings: Sequence[Finding], skipped: Skipped = ()) -
         "methods_found": doc.methods_found,
         "methods_heading": doc.methods_heading,
         "sentences_checked": len(doc.sentences),
+        "is_review": doc.is_review,
         "skipped_rules": [
             {"rule_id": i, "rule_name": n, "reason": r} for i, n, r in skipped
         ],

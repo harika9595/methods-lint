@@ -22,6 +22,9 @@
 - A heading must be short and start with a capital letter or a number. This
   stops a word from a wrapped title ("... and computational / methods") from
   being read as a heading.
+- A heading line that occurs three times or more is ignored. A table headed
+  "Experimental model" can put the word "Experimental" alone on a line at the
+  top of every page it runs over.
 - If no heading is found, the whole document is checked, without the
   reference list, and the report says so.
 - `--whole-document` checks everything except the reference list. Expect more

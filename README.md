@@ -174,6 +174,12 @@ cultures gets no ML003 findings. The rule checks that a topic is mentioned,
 not that the statement is adequate. If no methods section is found, the rule
 is skipped, because the kind of study cannot be judged reliably.
 
+The work must be the authors' own. Sentences about other people's studies,
+tables, predictions of toxicity in cell lines and patients from a registry do
+not count. A review article is skipped: one labelled "REVIEW" on its first
+page, one whose abstract says it is a review, or one whose methods describe a
+literature search. The report then carries a note saying so.
+
 ## Known limits
 
 - The methods section is located by its heading. If none is found, the whole

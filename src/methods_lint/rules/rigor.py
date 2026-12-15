@@ -14,7 +14,7 @@ from typing import List, Optional, Pattern, Tuple
 
 from ..extract import split_sentences
 from ..model import Document, Finding, Sentence
-from .base import Rule, register
+from .base import Rule, prose_sentences, register
 
 _ANIMALS = (
     r"(?:mice|rats|rabbits|hamsters|gerbils|guinea\s+pigs|zebrafish|dogs|pigs|"
@@ -38,14 +38,27 @@ _ANIMAL_STUDY = re.compile(
 )
 _HUMAN_STUDY = re.compile(
     r"\b(?:patients|participants|volunteers|subjects|donors|individuals)\s+"
-    r"(?:were|was)\s+(?:recruited|enrolled|included|randomi[sz]ed|screened|"
-    r"asked|interviewed|followed)\b"
+    r"(?:were|was)\s+(?:recruited|enrolled|randomi[sz]ed|asked|interviewed)\b"
     r"|\b(?:recruited|enrolled)\s+(?:from|at|between|in)\b"
     r"|\binformed\s+consent\b"
     r"|\bhealthy\s+(?:volunteers|donors|controls)\b"
     r"|\b(?:samples?|specimens?|tissues?|biops(?:y|ies)|blood)\s+(?:were|was)\s+"
     r"(?:collected|obtained|taken|drawn)\s+from\s+(?:\w+\s+){0,3}"
     r"(?:patients|volunteers|donors|participants)\b",
+    re.IGNORECASE,
+)
+# Weaker signs of a study with people. Registry and database studies use the
+# same words ("patients were followed through 2021") without recruiting anyone.
+_HUMAN_STUDY_WEAK = re.compile(
+    r"\b(?:patients|participants|volunteers|subjects|donors|individuals)\s+"
+    r"(?:were|was)\s+(?:included|screened|followed)\b",
+    re.IGNORECASE,
+)
+_EXISTING_DATA = re.compile(
+    r"\bregistr(?:y|ies)\b|\bSEER\b|\bvital\s+statistics\b|"
+    r"\bNational\s+Center\s+for\s+Health\s+Statistics\b|\bTCGA\b|"
+    r"\bThe\s+Cancer\s+Genome\s+Atlas\b|\bGene\s+Expression\s+Omnibus\b|"
+    r"\bpublic(?:ly)?\s+available\s+(?:data|datasets?|databases?)\b",
     re.IGNORECASE,
 )
 _CELL_STUDY = re.compile(
@@ -58,13 +71,27 @@ _CELL_STUDY = re.compile(
     re.IGNORECASE,
 )
 
+# --- Work the authors did not do themselves ---------------------------------
+
+# "Various cellular and animal studies reveal that ..." reports other people's
+# experiments.
+_OTHERS_WORK = re.compile(
+    r"\b(?:studies|reports|investigations|trials|experiments|findings|authors|"
+    r"researchers)\s+(?:have\s+|has\s+|also\s+|previously\s+)*"
+    r"(?:reveal|show|suggest|demonstrat|indicat|report|found|confirm)\w*",
+    re.IGNORECASE,
+)
+# "CLC-Pred was used to predict cytotoxicity in cancer cell lines": no cells grown.
+_PREDICTION = re.compile(r"\bpredict\w*|\bin\s+silico\b", re.IGNORECASE)
+
 # --- The statements ---------------------------------------------------------
 
 _RANDOM_WORD = re.compile(
     r"\brandomly\b|\brandomi[sz](?:ed|ation)\b|\bat\s+random\b|"
     r"\brandom\s+(?:allocation|assignment|number)", re.IGNORECASE)
 _RANDOM_OBJECT = re.compile(
-    rf"\b(?:{_ANIMAL}|groups?|patients|participants|subjects|volunteers|cohorts?)\b",
+    rf"\b(?:{_ANIMAL}|groups?|patients|participants|subjects|volunteers|cohorts?|"
+    r"embryos?|larvae?|fish|pups|litters?|cages?|tanks?)\b",
     re.IGNORECASE,
 )
 _BLINDING = re.compile(
@@ -127,10 +154,21 @@ _CELL_ITEMS: List[Tuple[str, str, str]] = [
 ]
 
 
-def _first(pattern: Pattern[str], sentences: List[Sentence]) -> Optional[Sentence]:
+def _first(
+    pattern: Pattern[str], sentences: List[Sentence], unless: Optional[Pattern[str]] = None
+) -> Optional[Sentence]:
+    """The first sentence that shows the authors did this kind of work.
+
+    Sentences that report other people's studies are passed over, and so are
+    those matching ``unless``.
+    """
     for sentence in sentences:
-        if pattern.search(sentence.text):
-            return sentence
+        text = sentence.text
+        if not pattern.search(text) or _OTHERS_WORK.search(text):
+            continue
+        if unless is not None and unless.search(text):
+            continue
+        return sentence
     return None
 
 
@@ -146,6 +184,8 @@ class RigorStatements(Rule):
     )
 
     def applies(self, doc: Document) -> Tuple[bool, str]:
+        if doc.is_review:
+            return False, "a review article reports other people's studies, not the authors' own"
         if not doc.methods_found:
             return False, (
                 "no methods section was found, and the kind of study cannot be "
@@ -161,18 +201,21 @@ class RigorStatements(Rule):
         present = self._present(everywhere)
         findings: List[Finding] = []
 
-        animal = _first(_ANIMAL_STUDY, doc.sentences)
+        sentences = prose_sentences(doc)  # tables summarise other people's work
+        animal = _first(_ANIMAL_STUDY, sentences)
         if animal:
             findings.extend(
                 self._missing("animal experiments", animal, _ANIMAL_ITEMS, present, "animal ")
             )
-        human = _first(_HUMAN_STUDY, doc.sentences)
+        human = _first(_HUMAN_STUDY, sentences)
+        if human is None and not any(_EXISTING_DATA.search(s.text) for s in sentences):
+            human = _first(_HUMAN_STUDY_WEAK, sentences)
         if human:
             findings.extend(
                 self._missing("work with human participants or samples", human,
                               _HUMAN_ITEMS, present, "human ")
             )
-        cells = _first(_CELL_STUDY, doc.sentences)
+        cells = _first(_CELL_STUDY, sentences, unless=_PREDICTION)
         if cells:
             findings.extend(self._missing("cell culture", cells, _CELL_ITEMS, present, ""))
         return findings

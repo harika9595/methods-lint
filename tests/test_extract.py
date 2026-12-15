@@ -201,3 +201,15 @@ def test_reflow_keeps_subheadings_on_their_own_line():
     assert any(line.startswith("Human breast cancer cell line MCF-7 was cultured") for line in lines)
     # A wrapped line inside a paragraph is still joined, even when short.
     assert not any(line == "Island, NY) supplemented with 10% fetal bovine serum (Invitrogen)." for line in lines)
+
+
+def test_repeated_table_header_is_not_a_methods_heading():
+    from methods_lint.extract import find_methods
+
+    table_page = "Experimental\nmodel Dose Route Duration References Mus musculus 100 mg/kg\n"
+    text = "Introduction\nGPA is an iridoid.\n" + table_page * 4 + "Conclusion\nDone.\n"
+    body, heading = find_methods(text)
+    assert heading is None and body == text
+    # A heading that appears once or twice is still a heading.
+    paper = "Abstract\nShort.\nExperimental\nRats were housed in cages.\nResults\nNone.\n"
+    assert find_methods(paper) == ("Rats were housed in cages.", "Experimental")

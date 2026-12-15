@@ -31,6 +31,7 @@ class Document:
     methods_found: bool = True
     methods_heading: Optional[str] = None
     full_text: str = ""  # the whole paper without its reference list
+    is_review: bool = False  # a review article, not a study the authors carried out
 
 
 @dataclass(frozen=True)

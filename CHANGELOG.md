@@ -16,6 +16,16 @@ are in the README and in `docs/evaluation.md`.
   ("AMBER99SB") are no longer reported as use of the database or program.
 - **ML001, ML002:** tables that a PDF turns into one very long line are
   skipped, because their rows usually summarise other people's work.
+- **ML003:** no findings for work the authors did not do themselves: review
+  articles, sentences reporting other people's studies, tables, tools that
+  predict toxicity in cell lines, and patients taken from a registry or a
+  public dataset.
+- Review articles are recognised from a "REVIEW" label or the abstract on
+  the first page, or from methods that describe a literature search. The
+  report says so in a note, and the JSON report has an `is_review` field.
+- A heading line that occurs three times or more ("Experimental" at the top
+  of each page of a table) is no longer taken for the methods heading.
+- **ML003:** randomisation of embryos, larvae, litters, cages or tanks counts.
 - **ML002:** RDKit, Biopython and Meta-DiSc are recognised.
 - **Evaluation:** for a "paper does not mention ..." finding, the labeller
   searches the whole paper and shows the sentences with related words. A

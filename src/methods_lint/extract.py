@@ -221,12 +221,21 @@ def find_methods(text: str) -> Tuple[str, Optional[str]]:
     A methods section runs from a methods heading to the next top-level
     heading. A paper can have several such headings (a structured abstract
     has its own short "Methods" paragraph), so the longest section wins.
+    A heading line that occurs three times or more is not a section heading.
     If no heading is found, returns (text, None).
     """
     lines = text.splitlines(keepends=True)
+    # A line that keeps coming back ("Experimental" at the top of every page
+    # of a table headed "Experimental model") is a column or page header.
+    repeats: dict = {}
+    for line in lines:
+        key = line.strip().lower()
+        repeats[key] = repeats.get(key, 0) + 1
     best_body, best_heading = "", None
     for i, line in enumerate(lines):
         if not _is_heading(line, _METHODS_HEADING):
+            continue
+        if repeats[line.strip().lower()] >= 3:
             continue
         end_line = len(lines)
         for j in range(i + 1, len(lines)):
@@ -273,6 +282,43 @@ def _append(out: List[Sentence], block: str, begin: int, end: int, offset: int) 
     out.append(Sentence(text=stripped, start=start, end=start + len(stripped)))
 
 
+# --- Is this a review? -------------------------------------------------------
+
+# The methods of a review describe a search of the literature.
+_LITERATURE_SEARCH = re.compile(
+    r"\b(?:literature|electronic|systematic|comprehensive)\s+search\w*|"
+    r"\bsearch\s+strateg(?:y|ies)\b|\bPRISMA\b|"
+    r"\b(?:PubMed|Scopus|Web\s+of\s+Science|Google\s+Scholar|Embase|MEDLINE)\b"
+    r"[^.]{0,200}\bsearch\w*|"
+    r"\bsearch\w*\b[^.]{0,200}\b(?:PubMed|Scopus|Web\s+of\s+Science|"
+    r"Google\s+Scholar|Embase|MEDLINE)\b",
+    re.IGNORECASE,
+)
+# A review says so at the top: an article-type label, or its abstract.
+_REVIEW_LABEL = re.compile(r"\bREVIEW(?:\s+(?:ARTICLE|PAPER))?\b|\bMini[- ]?[Rr]eview\b")
+_REVIEW_ABSTRACT = re.compile(
+    r"\b(?:this|the\s+present|the\s+current|our)\s+(?:\w+\s+){0,2}review\b|"
+    r"\baim\s+of\s+(?:this|the)\s+review\b|"
+    r"\b(?:systematic|narrative|scoping|comprehensive|literature)\s+review\b|"
+    r"\bmeta-analysis\b",
+    re.IGNORECASE,
+)
+_FRONT_MATTER = 3000  # characters: title, authors and abstract
+
+
+def looks_like_review(full_text: str, methods: str = "") -> bool:
+    """True if the paper is a review and not a study the authors carried out.
+
+    Three signs count: an article-type label ("REVIEW") or the abstract saying
+    so near the top of the paper, or methods that describe a search of the
+    literature.
+    """
+    front = full_text[:_FRONT_MATTER]
+    if _REVIEW_LABEL.search(front) or _REVIEW_ABSTRACT.search(front):
+        return True
+    return bool(methods and _LITERATURE_SEARCH.search(methods))
+
+
 def load_document(path: Path, whole_document: bool = False) -> Document:
     """Read a file and return the Document that rules will check."""
     text = read_text(path)
@@ -290,4 +336,5 @@ def load_document(path: Path, whole_document: bool = False) -> Document:
         methods_found=found,
         methods_heading=heading,
         full_text=strip_references(text),
+        is_review=looks_like_review(text, body if found else ""),
     )

@@ -133,12 +133,20 @@ Details:
 
 - A statement counts whether it is positive or negative. "Animals were not
   randomised" is a report, and reporting is what is checked.
-- Randomisation must refer to animals, groups or participants. "Five random
-  fields were imaged" does not count.
+- Randomisation must refer to animals, groups or participants (or embryos,
+  larvae, litters, cages or tanks). "Five random fields were imaged" does not
+  count.
 - Animal words that are not experiments are ignored: "goat anti-rabbit IgG",
   "mouse monoclonal", "rat tail collagen".
 - A paper with no animals, people or cultures in its methods gets no ML003
   findings.
+- The work must be the authors' own. These do not count as evidence of a
+  study: a sentence that reports other people's studies ("animal studies
+  reveal that ..."), a table read out of a PDF, and a sentence about
+  predicting an effect in cell lines.
+- "Patients were included" or "were followed" counts as a study with
+  participants only when the methods do not mention a registry or a public
+  dataset. "Recruited", "enrolled" and "informed consent" always count.
 - Each finding quotes the sentence that showed the study type, so you can
   see why the rule applied.
 
@@ -152,6 +160,11 @@ the suggestions point to the matching ARRIVE 2.0 items.
 - Authentication is asked for whenever cell culture is described. For
   primary cells it does not apply in the same way; treat that finding as a
   prompt.
+- A review article is not checked. A paper is taken to be a review when its
+  first page carries the label "REVIEW", when its abstract says so ("the aim
+  of this review", "systematic review", "meta-analysis"), or when its methods
+  describe a search of the literature (PubMed, Scopus, "search strategy",
+  PRISMA). The report says the rule was skipped.
 - If no methods section is found, the rule does not run and the report says
   it was skipped. Without a methods section the kind of study cannot be
   judged reliably: review articles describe other people's animals and cells.

@@ -235,3 +235,35 @@ def test_a_flattened_table_is_not_read_as_a_sentence():
         "\u2022 anti-Bax (Abcam, ab32503) (Hsu et al. 1997)"
     )
     assert lint(bullets) == []
+
+
+@pytest.mark.parametrize(
+    "text, expected",
+    [
+        ("DEGs were identified via the R \u201climma\u201d package.", "limma"),
+        ("Kaplan-Meier analysis was performed via the survminer package.", "survminer"),
+        ("CTD descriptors were computed with the PyProtein module of PyBioMed.", "PyBioMed"),
+        ("Fluorescence was quantified using ImageJ software (NIH) and zeiss zen software.", "(ZEN)"),
+        ("Images were processed in ZEN blue 3.1.", "(ZEN)"),
+        ("Enrichment analysis of Gene Ontology (GO) terms was conducted.", "Gene Ontology"),
+        ("RNA-seq data were obtained from The Cancer Genome Atlas (TCGA).", "The Cancer Genome Atlas"),
+        ("Expression data were downloaded from TCGA.", "The Cancer Genome Atlas"),
+        ("Toxicity was assessed using ProTox 3.0 and ADMELab3.0.", "ADMETlab"),
+        ("ADMET properties were predicted with ADMETlab 2.0.", "ADMETlab"),
+        ("Sequence indexes in the PDB were aligned with those used in training.", "Protein Data Bank"),
+    ],
+)
+def test_tools_missed_in_the_first_labelled_sample(text, expected):
+    assert any(expected in f.message for f in lint(text))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The PDB ID of EGFR is 1M17.",
+        "Ligands were saved in the PDB format.",
+        "A zen garden was not involved.",
+    ],
+)
+def test_words_that_only_look_like_those_tools(text):
+    assert lint(text) == []

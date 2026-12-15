@@ -29,7 +29,9 @@ are in the README and in `docs/evaluation.md`.
   longer taken for the methods heading. Before, the introduction of such a
   paper was checked as if it were methods.
 - **ML003:** randomisation of embryos, larvae, litters, cages or tanks counts.
-- **ML002:** RDKit, Biopython and Meta-DiSc are recognised.
+- **ML002:** more tools are recognised: RDKit, Biopython, Meta-DiSc, PyBioMed,
+  survminer, limma in any phrasing, Zeiss ZEN, Gene Ontology, The Cancer
+  Genome Atlas (TCGA), ADMETlab, and the Protein Data Bank written as "the PDB".
 - **Evaluation:** for a "paper does not mention ..." finding, the labeller
   searches the whole paper and shows the sentences with related words. A
   skipped finding keeps its own number.

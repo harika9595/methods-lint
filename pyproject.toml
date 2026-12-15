@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "methods-lint"
-version = "0.1.0a1"
+version = "0.1.0a2"
 description = "Offline linter for the methods section of biomedical manuscripts"
 readme = "README.md"
 license = { text = "MIT" }

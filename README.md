@@ -39,8 +39,9 @@ How far to trust these figures:
   in sentences that already had a finding. For the other rules nobody looked.
 - For ML003, "the paper does not mention X" was judged from a keyword search
   of the paper's text, not from reading each paper in full.
-- Fixes made after 0.1.0a1 (see the changelog) came from these labels, so the
-  same papers cannot be used to measure the next version fairly.
+- Version 0.1.0a2 contains fixes that came from these labels (see the
+  changelog). It has not been measured, and the same papers cannot be used to
+  measure it fairly. A fresh sample is needed.
 
 Most wrong findings had one cause: the text was about work the authors did
 not do themselves (a review's summary table, a registry report, a tool that

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a2
 
 Fixes found by labelling 126 findings from 30 papers by hand. The results
 are in the README and in `docs/evaluation.md`.

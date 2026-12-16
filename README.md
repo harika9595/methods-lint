@@ -16,37 +16,43 @@ finding as a prompt to check, not a verdict.
 
 ## Accuracy
 
-Measured on version 0.1.0a1: 126 findings from 30 research papers were each
-judged by hand as correct or wrong.
+Measured twice, each time by judging every finding by hand as correct or
+wrong. The second round used version 0.1.0a2 on 80 papers that were not used
+to write or fix the rules.
 
 | Rule | Findings judged | Correct | Precision | 95% interval | Recall |
 |---|---|---|---|---|---|
-| ML002 missing-rrid | 87 | 80 | 92% | 84–96% | at most 81% |
-| ML003 rigor-statements | 34 (1 more unsure) | 26 | 76% | 60–88% | not measured |
-| ML001 problematic-cell-line | 4 | 2 | 50% | 15–85% | not measured |
+| ML002 missing-rrid | 256 (2 more unsure) | 231 | 90% | 86–93% | at most 93% |
+| ML003 rigor-statements | 90 (10 more unsure) | 78 | 87% | 78–92% | not measured |
+| ML001 problematic-cell-line | 15 | 4 | 27% | 11–52% | not measured |
 
 Precision is how often a reported finding was right. Recall is how many of the
 real problems were reported.
+
+The first round (version 0.1.0a1, 30 papers, 126 findings) gave 92% for
+ML002, 76% for ML003 and 50% for ML001. The intervals of the two rounds
+overlap for every rule, so these figures do not show that 0.1.0a2 is better
+or worse than 0.1.0a1.
 
 How far to trust these figures:
 
 - One person labelled the findings, guided by the tool's author. Nobody
   independent has checked the labels.
-- The 30 papers were a random sample of the labeller's own collection, mostly
-  pharmacology, cancer biology and computational chemistry.
-- Four findings are too few to say anything about ML001.
+- The papers come from the labeller's own collection, mostly pharmacology,
+  cancer biology and computational chemistry.
+- ML001 is wrong more often than right. Treat an ML001 finding as a reason to
+  look the cell line up, nothing more.
 - The recall figure for ML002 is an upper limit: misses were looked for only
   in sentences that already had a finding. For the other rules nobody looked.
 - For ML003, "the paper does not mention X" was judged from a keyword search
   of the paper's text, not from reading each paper in full.
-- Version 0.1.0a2 contains fixes that came from these labels (see the
-  changelog). It has not been measured, and the same papers cannot be used to
-  measure it fairly. A fresh sample is needed.
+- Findings marked unsure (12 in the second round) are left out of the
+  percentages.
 
-Most wrong findings had one cause: the text was about work the authors did
-not do themselves (a review's summary table, a registry report, a tool that
-only predicts toxicity in cell lines). The method, and how to repeat it on
-your own papers, is in [docs/evaluation.md](https://github.com/harika9595/methods-lint/blob/main/docs/evaluation.md).
+Most wrong findings in the second round had one cause: the text was about
+work the authors did not do themselves. One review article's summary tables
+produced 23 of the 48 wrong findings. The method, the full results and how to
+repeat this on your own papers are in [docs/evaluation.md](https://github.com/harika9595/methods-lint/blob/main/docs/evaluation.md).
 
 ## Documentation
 

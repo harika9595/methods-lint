@@ -5,6 +5,11 @@
 - **Evaluation:** `labelling.py fresh` runs the installed version on papers
   that no earlier labelling sheet used, so a later version can be measured on
   papers it has not seen.
+- **Evaluation:** version 0.1.0a2 measured on 80 papers it had not seen:
+  373 findings labelled by hand. Results are in the README and in
+  `docs/evaluation.md`.
+- **Evaluation:** the labeller's whole-paper search for a sample-size
+  statement no longer matches "power" in other senses, such as laser power.
 
 ## 0.1.0a2
 

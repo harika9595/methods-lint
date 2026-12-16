@@ -79,9 +79,9 @@ be reconstructed.
 - **Lists are finite.** The RRID rule recognises a fixed list of suppliers,
   repositories, strains, programs and databases. A resource that is not on
   the list is not flagged.
-- **Accuracy figures are preliminary.** One labelled set of 30 papers has
-  been scored (see [evaluation](evaluation.md#results-so-far)). It was
-  labelled by one person and has too few ML001 findings to judge that rule.
+- **Accuracy figures are preliminary.** Two labelled sets, of 30 and 80
+  papers, have been scored (see [evaluation](evaluation.md#results-so-far)).
+  Both were labelled by one person. ML001 was wrong more often than right.
 
 When you have the Word file, use it. It avoids every PDF problem above.
 

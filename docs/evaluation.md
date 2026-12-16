@@ -114,7 +114,66 @@ go into `reports/fresh/`. Label and score that sheet as before.
 
 ## Results so far
 
-Version 0.1.0a1, December 2026. Thirty papers were sampled at random (seed
+### Second round: version 0.1.0a2
+
+December 2026. The 80 research papers that the first round had not used were
+run through version 0.1.0a2 with the `fresh` command. None of them was used
+to write or fix the rules. They produced 373
+findings; 21 papers had none. All findings were labelled by one person,
+guided by the tool's author.
+
+| Rule | Correct | Wrong | Unsure | Precision | 95% interval | Recall |
+|---|---|---|---|---|---|---|
+| ML001 | 4 | 11 | 0 | 26.7% | 10.9–52.0% | not measured |
+| ML002 | 231 | 25 | 2 | 90.2% | 86.0–93.3% | 93.1% (upper limit) |
+| ML003 | 78 | 12 | 10 | 86.7% | 78.1–92.2% | not measured |
+| All | 313 | 48 | 12 | 86.7% | 82.8–89.8% | |
+
+What the wrong findings were:
+
+- **ML001 (11):** cell lines named in review articles, in prose or summary
+  tables about other people's studies (8); an author's surname before
+  "et al." read as a cell line, "Chang" and "Cave" (2); "FL" inside the name
+  of a microscope (1).
+- **ML002 (25):** table cells of one review article read as methods text
+  (21); the Protein Data Bank named only as the origin of another dataset
+  (1); "ATCC" inside the name of a standard (1); the bare word "antibodies"
+  in a washing step (1); a bacterial strain from ATCC read as a cell line (1).
+- **ML003 (12):** "cell lines" in the description of a database or dataset
+  in computational papers (4); text from a second article bound into the same
+  PDF (3); the sex of embryos or larvae, which cannot be told at that stage
+  (2); randomisation and blinding asked of a study with no treatment groups
+  (2); "No animals were used" read as an animal experiment (1).
+
+What was left unsure (12): worms and fish (larvae, or of unknown age), where
+it is unclear which statements apply (9); a consent statement for samples taken from an earlier
+publication (1); a database named only to explain an acronym (1); and a
+blocking reagent that the tool reported as an unnamed antibody (1).
+
+What was missed (ML002, 17 recorded): tools not in the rule's list, such as
+ESPript, Spectronaut, SoftWoRx, Adobe Illustrator, CorelDRAW, admetSAR,
+DrugCentral, sva and MSigDB (10); tools in the list but written differently,
+"Swiss-Target Prediction", "Swiss-ADME", "UCSF CHIMERA", "clusterProfile"
+and lower-case "gene ontology" and "discovery studio" (6); and primary
+antibodies listed by target with catalogue numbers (1). Misses were looked
+for only in sentences that already had a finding, so the true recall is lower
+than 93.1%.
+
+Limits of the second round: one labeller, not independent of the author;
+papers from one person's collection; ML003 verdicts rest on a keyword search
+of each paper's text, and where that search returned more than five
+sentences only the first five were read; the labeller did not record which
+findings repeat an earlier one in the same paper, so repeats are counted
+separately.
+
+Comparing the rounds: the intervals overlap for every rule, so the figures
+do not show a change between 0.1.0a1 and 0.1.0a2. ML002 stayed near 90% on
+three times as many findings. ML001 has been wrong more often than right in
+both rounds taken together (6 correct of 19).
+
+### First round: version 0.1.0a1
+
+December 2026. Thirty papers were sampled at random (seed
 2026) from 110 research papers with a methods section; the three papers used
 while writing the rules were left out. All 126 findings were labelled by one
 person, guided by the tool's author.
@@ -145,7 +204,7 @@ list whose supplier is named once at the end, or written without a hyphen (8).
 Misses were looked for only in sentences that already had a finding, so the
 true recall is lower than 80.8%.
 
-Limits of this check: one labeller, not independent of the author; papers
+Limits of the first round: one labeller, not independent of the author; papers
 from one person's collection; ML003 verdicts rest on a keyword search of each
 paper's text; and 4 findings say almost nothing about ML001.
 

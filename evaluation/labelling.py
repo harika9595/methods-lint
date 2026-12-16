@@ -226,7 +226,7 @@ _EVIDENCE_TERMS = [
     ("mycoplasma", r"mycoplasma|contaminat"),
     ("randomisation", r"random|allocat|assigned"),
     ("blinding", r"blind|masked|unaware"),
-    ("sample size", r"sample[- ]size|\bpower(?:ed)?\b|number of (?:animals|mice|rats)|a priori|resource equation"),
+    ("sample size", r"sample[- ]size|\b(?:statistical|adequate|sufficient)\s+power\b|\bpower\s+(?:analysis|calculation|of\s+\d)|\b(?:under)?powered\b|number of (?:animals|mice|rats)|a priori|resource equation"),
     ("sex of the animals", r"\b(?:fe)?males?\b|\bsex(?:es)?\b|\bgender\b"),
     ("ethical approval", r"ethic|approv|committee|review board|\bIRB\b|IACUC|Helsinki|(?:project|personal|home office)\s+licen[cs]e|guidelines?"),
     ("informed consent", r"consent|waive"),

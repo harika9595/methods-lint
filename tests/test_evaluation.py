@@ -245,3 +245,13 @@ def test_fresh_uses_only_unseen_papers_and_real_run(tmp_path, capsys):
     # The first round's reports and sheet are left as they were.
     assert labelling.read_csv(first)[0]["verdict"] == "correct"
     assert json.loads((old / "new-a.json").read_text())["findings"] != []
+
+
+def test_laser_power_is_not_sample_size_evidence():
+    pattern = labelling.evidence_terms(
+        "The methods describe animal experiments, but the paper does not mention "
+        "how the sample size was decided.")
+    text = ("Solutions were exposed to 808-nm light at a power density of 0.6 W cm-2. "
+            "A power analysis showed that six mice per group were needed.")
+    assert labelling.search_paper(text, pattern) == (
+        1, ["A power analysis showed that six mice per group were needed."])

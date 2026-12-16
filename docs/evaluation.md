@@ -97,6 +97,21 @@ precision.
 - The sample comes from whatever papers were in the folder. It describes
   those fields and journals, not the whole literature.
 
+## Measuring a later version
+
+Fixes are built from the papers of an earlier round, so those papers cannot
+measure the fixed version fairly. `fresh` runs the installed version on the
+research papers that no earlier sheet used, and writes a new sheet:
+
+```
+python evaluation/labelling.py fresh reports/ --already reports/labelling.csv --not-files dev-paper.pdf
+```
+
+`--already` names the sheets whose papers must not be used again.
+`--not-files` names copies of papers to leave out whatever they are called,
+such as the ones the rules were developed on. The new reports and the sheet
+go into `reports/fresh/`. Label and score that sheet as before.
+
 ## Results so far
 
 Version 0.1.0a1, December 2026. Thirty papers were sampled at random (seed

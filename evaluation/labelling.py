@@ -6,6 +6,10 @@ Two steps, both run on your own computer:
     python evaluation/labelling.py label reports/labelling.csv
     python evaluation/labelling.py score reports/labelling.csv
 
+A later round, on papers that no earlier sheet used:
+
+    python evaluation/labelling.py fresh reports/ --already reports/labelling.csv
+
 ``make`` reads the JSON reports produced by ``methods-lint check -f json``,
 picks a random sample of research papers and writes ``labelling.csv`` with one
 row per finding and an empty ``verdict`` column. ``label`` shows the findings one at a time and records
@@ -408,6 +412,82 @@ def cmd_make(args: argparse.Namespace) -> int:
     return 0
 
 
+def _md5(path: Path) -> str:
+    import hashlib
+
+    return hashlib.md5(path.read_bytes()).hexdigest()
+
+
+def fresh_papers(
+    reports: Dict[str, dict], names: Iterable[str], used: Iterable[str],
+    avoid_hashes: Iterable[str] = (),
+) -> Tuple[List[str], List[str]]:
+    """Papers that can go into a second, unseen sample.
+
+    ``names`` are the candidates, ``used`` the papers of earlier labelling
+    sheets, ``avoid_hashes`` the MD5 sums of files to leave out whatever
+    their name (the papers the rules were developed on). Returns the papers
+    to use and the ones whose file is no longer where the report says.
+    """
+    used, avoid = set(used), set(avoid_hashes)
+    chosen, gone = [], []
+    for name in names:
+        if name in used:
+            continue
+        source = Path(reports[name].get("source", ""))
+        if not source.is_file():
+            gone.append(name)
+        elif not avoid or _md5(source) not in avoid:
+            chosen.append(name)
+    return chosen, gone
+
+
+def _run_check(source: Path, target: Path) -> bool:
+    """Run the installed methods-lint on one paper and save its JSON report."""
+    import subprocess
+
+    subprocess.run(
+        [sys.executable, "-m", "methods_lint.cli", "check", str(source),
+         "-f", "json", "-o", str(target), "--exit-zero"],
+        stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=False,
+    )
+    return target.is_file()
+
+
+def cmd_fresh(args: argparse.Namespace, run=_run_check) -> int:
+    folder = Path(args.reports)
+    reports = load_reports(folder)
+    if not reports:
+        print(f"No JSON reports found in {folder}.", file=sys.stderr)
+        return 2
+    names = eligible(reports, args.exclude or None, args.min_sentences, args.max_sentences)
+    used = {row["paper"] for sheet in args.already for row in read_csv(Path(sheet))}
+    avoid = [_md5(Path(f)) for f in args.not_files if Path(f).is_file()]
+    chosen, gone = fresh_papers(reports, names, used, avoid)
+    if args.papers and args.papers < len(chosen):
+        chosen = sample(chosen, args.papers, args.seed)
+    out = Path(args.output) if args.output else folder / "fresh"
+    out.mkdir(parents=True, exist_ok=True)
+    print(f"{len(names)} research papers, {len(names) - len(chosen) - len(gone)} already used "
+          f"or set aside, {len(gone)} no longer on disk, {len(chosen)} to check now.")
+    done = []
+    for number, name in enumerate(chosen, 1):
+        print(f"  {number:3d}/{len(chosen)}  {name[:60]}", flush=True)
+        if run(Path(reports[name]["source"]), out / f"{name}.json"):
+            done.append(name)
+    new = load_reports(out)
+    rows = rows_for(new, [name for name in done if name in new])
+    sheet = out / "labelling.csv"
+    write_csv(sheet, COLUMNS, rows)
+    misses = sheet.with_name(sheet.stem + "_misses.csv")
+    if not misses.exists():
+        write_csv(misses, MISS_COLUMNS, [])
+    findings = sum(1 for row in rows if row["rule_id"] != "(none)")
+    print(f"{findings} findings from {len(done)} papers written to {sheet}")
+    print(f"Label them with:  python evaluation/labelling.py label {sheet}")
+    return 0
+
+
 def cmd_score(args: argparse.Namespace) -> int:
     sheet = Path(args.sheet)
     rows = read_csv(sheet)
@@ -437,12 +517,29 @@ def main(argv: Optional[List[str]] = None) -> int:
     make.add_argument("--min-sentences", type=int, default=15)
     make.add_argument("--max-sentences", type=int, default=700)
     make.add_argument("-o", "--output")
+    fresh = sub.add_parser(
+        "fresh", help="run the current version on papers no earlier sheet used")
+    fresh.add_argument("reports", help="folder of the earlier JSON reports")
+    fresh.add_argument("--already", nargs="*", default=[], metavar="SHEET",
+                       help="labelling sheets whose papers must not be used again")
+    fresh.add_argument("--not-files", nargs="*", default=[], metavar="FILE",
+                       help="copies of papers to leave out, for example the ones "
+                            "the rules were developed on")
+    fresh.add_argument("--papers", type=int, default=0,
+                       help="how many papers to sample (default: all that are left)")
+    fresh.add_argument("--seed", type=int, default=2027)
+    fresh.add_argument("--exclude", default=DEFAULT_EXCLUDE)
+    fresh.add_argument("--min-sentences", type=int, default=15)
+    fresh.add_argument("--max-sentences", type=int, default=700)
+    fresh.add_argument("-o", "--output", help="folder for the new reports "
+                       "(default: a 'fresh' folder inside the reports folder)")
     lab = sub.add_parser("label", help="label the findings one by one in the terminal")
     lab.add_argument("sheet")
     sc = sub.add_parser("score", help="print precision from a labelled sheet")
     sc.add_argument("sheet")
     args = parser.parse_args(argv)
-    return {"make": cmd_make, "label": cmd_label, "score": cmd_score}[args.command](args)
+    commands = {"make": cmd_make, "fresh": cmd_fresh, "label": cmd_label, "score": cmd_score}
+    return commands[args.command](args)
 
 
 if __name__ == "__main__":

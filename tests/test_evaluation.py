@@ -204,3 +204,44 @@ def test_a_publishing_licence_is_not_ethics_evidence():
             "Work was done under a Home Office project licence.")
     assert labelling.search_paper(text, pattern) == (
         1, ["Work was done under a Home Office project licence."])
+
+
+def test_fresh_uses_only_unseen_papers_and_real_run(tmp_path, capsys):
+    import argparse
+
+    old = tmp_path / "reports"
+    old.mkdir()
+    papers = tmp_path / "papers"
+    papers.mkdir()
+    for i, name in enumerate(["used", "dev", "new-a", "new-b", "gone"]):
+        source = papers / f"{name}.txt"
+        if name != "gone":
+            source.write_text(
+                "Methods\nImages were analysed with ImageJ. " + "Filler sentence here. " * (20 + i)
+                + "\nResults\nNone.\n", encoding="utf-8")
+        data = report(sentences=40 + i, findings=1 + i)
+        data["source"] = str(source)
+        (old / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+    first = old / "labelling.csv"
+    labelling.write_csv(first, labelling.COLUMNS, [
+        {"paper": "used", "rule_id": "ML002", "severity": "warning", "message": "m",
+         "sentence": "s", "verdict": "correct", "notes": ""}])
+    dev_copy = tmp_path / "test-paper.txt"
+    dev_copy.write_bytes((papers / "dev.txt").read_bytes())
+
+    args = argparse.Namespace(
+        reports=str(old), already=[str(first)], not_files=[str(dev_copy), "missing.pdf"],
+        papers=0, seed=2027, exclude=labelling.DEFAULT_EXCLUDE,
+        min_sentences=15, max_sentences=700, output=None)
+    assert labelling.cmd_fresh(args) == 0
+    out = old / "fresh"
+    assert sorted(p.stem for p in out.glob("*.json")) == ["new-a", "new-b"]
+    rows = labelling.read_csv(out / "labelling.csv")
+    assert {row["paper"] for row in rows} == {"new-a", "new-b"}
+    assert all("ImageJ" in row["message"] for row in rows)
+    assert (out / "labelling_misses.csv").exists()
+    printed = capsys.readouterr().out
+    assert "1 no longer on disk" in printed and "2 to check now" in printed
+    # The first round's reports and sheet are left as they were.
+    assert labelling.read_csv(first)[0]["verdict"] == "correct"
+    assert json.loads((old / "new-a.json").read_text())["findings"] != []

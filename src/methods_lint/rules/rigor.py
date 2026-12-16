@@ -84,6 +84,38 @@ _OTHERS_WORK = re.compile(
 # "CLC-Pred was used to predict cytotoxicity in cancer cell lines": no cells grown.
 _PREDICTION = re.compile(r"\bpredict\w*|\bin\s+silico\b", re.IGNORECASE)
 
+# "... drug combinations tested on various cancer cell lines (DrugCombDB)",
+# "data of cell lines from the Cancer Cell Line Encyclopedia": data about
+# cells that somebody else grew.
+_DATA_ABOUT_CELLS = re.compile(
+    r"\bdatabases?\b|\bdata\s?sets?\b|\bdownloaded\b|\bCCLE\b|\bGDSC\b|"
+    r"\bDepMap\b|\bNCI-?60\b|\bCancer\s+Cell\s+Line\s+Encyclopedia\b|"
+    r"\bbenchmarks?\b",
+    re.IGNORECASE,
+)
+# "No animals were used." (but not "no animals were excluded")
+_NO_ANIMALS = re.compile(
+    r"\bno\s+(?:live\s+|experimental\s+|vertebrate\s+)?animals?\s+(?:were|was)\s+"
+    r"(?:used|involved|employed|required)\b|"
+    r"\b(?:did|does)\s+not\s+(?:involve|use|include)\s+(?:any\s+)?(?:live\s+)?animals\b",
+    re.IGNORECASE,
+)
+# Embryos and larvae cannot be sexed, so their sex is not asked for, unless
+# the methods also describe mammals or adult animals.
+_EARLY_STAGE = re.compile(
+    r"\bembryos?\b|\blarvae?\b|\blarval\b|\btadpoles?\b|\b\d+\s?[dh]pf\b|"
+    r"\b(?:days|hours)\s+post[- ]fertili[sz]ation\b",
+    re.IGNORECASE,
+)
+_LATER_STAGE = re.compile(
+    r"\b(?:mice|mouse|rats?|rabbits?|hamsters?|gerbils?|guinea\s+pigs?|dogs?|pigs?|"
+    r"piglets?|sheep|goats?|monkeys?|macaques?|adults?|juveniles?)\b|"
+    r"\b(?:weeks?|months?)[- ]old\b",
+    re.IGNORECASE,
+)
+
+_NOT_GROWN = re.compile(f"{_PREDICTION.pattern}|{_DATA_ABOUT_CELLS.pattern}", re.IGNORECASE)
+
 # --- The statements ---------------------------------------------------------
 
 _RANDOM_WORD = re.compile(
@@ -202,10 +234,17 @@ class RigorStatements(Rule):
         findings: List[Finding] = []
 
         sentences = prose_sentences(doc)  # tables summarise other people's work
-        animal = _first(_ANIMAL_STUDY, sentences)
+        animal = _first(_ANIMAL_STUDY, sentences, unless=_NO_ANIMALS)
+        if animal and any(_NO_ANIMALS.search(s.text) for s in everywhere):
+            animal = None  # the paper says in so many words that it used no animals
         if animal:
+            items = _ANIMAL_ITEMS
+            if any(_EARLY_STAGE.search(s.text) for s in sentences) and not any(
+                _LATER_STAGE.search(s.text) for s in sentences
+            ):
+                items = [item for item in items if item[0] != "sex"]
             findings.extend(
-                self._missing("animal experiments", animal, _ANIMAL_ITEMS, present, "animal ")
+                self._missing("animal experiments", animal, items, present, "animal ")
             )
         human = _first(_HUMAN_STUDY, sentences)
         if human is None and not any(_EXISTING_DATA.search(s.text) for s in sentences):
@@ -215,7 +254,7 @@ class RigorStatements(Rule):
                 self._missing("work with human participants or samples", human,
                               _HUMAN_ITEMS, present, "human ")
             )
-        cells = _first(_CELL_STUDY, sentences, unless=_PREDICTION)
+        cells = _first(_CELL_STUDY, sentences, unless=_NOT_GROWN)
         if cells:
             findings.extend(self._missing("cell culture", cells, _CELL_ITEMS, present, ""))
         return findings

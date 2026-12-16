@@ -92,3 +92,28 @@ def test_cell_line_in_a_flattened_table_is_not_reported(sample_index):
     assert len(table) > 700
     assert lint(table, sample_index) == []
     assert len(lint("HepG2 cells were cultured in DMEM.", sample_index)) == 1
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # a surname before "et al.", even with "cells" close by
+        "Following the procedure reported in Delle Chang et al.62 cells were harvested and washed.",
+        "Groups differed in effector cells, functional Chang et al. 10.3389/fimmu annotations.",
+        # a short name inside the name of an instrument
+        "After washing, the cells were imaged on an EVOS KB Cell Imaging System (Thermo).",
+    ],
+)
+def test_surnames_and_instrument_names_are_not_cell_lines(sample_index, text):
+    assert lint(text, sample_index) == []
+
+
+def test_short_name_next_to_cells_is_still_flagged(sample_index):
+    assert len(lint("KB cells were imaged on a confocal microscope.", sample_index)) == 1
+
+
+def test_rule_declines_review_articles(sample_index):
+    text = "Poncirin exerts antiproliferative effects on KB cells [74]."
+    doc = Document(source="t", text=text, sentences=split_sentences(text), is_review=True)
+    ok, reason = ProblematicCellLine(index=sample_index).applies(doc)
+    assert not ok and "review" in reason

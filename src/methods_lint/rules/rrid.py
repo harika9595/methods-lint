@@ -31,6 +31,20 @@ _ANTIBODY = re.compile(
     re.IGNORECASE,
 )
 _ANTIBODY_WORD = re.compile(r"^(?:antibod(?:y|ies)|mAbs?)$", re.IGNORECASE)
+# When only the word "antibody" appears, the sentence must be describing or
+# sourcing antibodies: "the following antibodies: ...", "antibodies to X were
+# purchased from ...". "Unbound antibodies were washed off" does not count.
+_ANTIBODY_DESCRIBED = re.compile(
+    r"\bfollowing\s+(?:\w+\s+){0,2}antibod(?:y|ies)\b"
+    r"|\b(?:primary|secondary|monoclonal|polyclonal)\s+antibod(?:y|ies)\b"
+    r"|\bmAbs?\b"
+    r"|\bantibod(?:y|ies)\s+(?:to|against|for|specific\s+(?:to|for)|targeting)\b"
+    r"|\bantibod(?:y|ies)\s*(?::|\(|includ\w+|used\s+(?:were|was|in|for)\b|"
+    r"(?:were|was)\s+as\s+follows)"
+    r"|\bantibod(?:y|ies)\b[^.;]{0,80}?\b(?:were|was)\s+(?:all\s+)?"
+    r"(?:purchased|obtained|bought|acquired|supplied|sourced|from)\b",
+    re.IGNORECASE,
+)
 _HOST_BEFORE = re.compile(
     r"\b(?:rabbit|mouse|goat|rat|donkey|sheep|chicken|hamster|guinea\s+pig|"
     r"monoclonal|polyclonal)\s+$",
@@ -69,6 +83,17 @@ _CATALOG = re.compile(
 # --- Cell lines ------------------------------------------------------------
 
 _CELL_WORD = re.compile(r"\bcells?\b|\bcell\s+lines?\b", re.IGNORECASE)
+# "ANSI/ATCC ASN-0002-2011" is a standard, not a supplier of cells.
+_STANDARD_NAME = re.compile(r"\bANSI/ATCC\b|\bATCC\s+ASN-\d", re.IGNORECASE)
+# Bacteria and fungi from a collection are strains, not cell lines.
+_MICROBE = re.compile(
+    r"\b(?:Staphylococcus|Streptococcus|Enterococcus|Escherichia|Pseudomonas|"
+    r"Klebsiella|Salmonella|Bacillus|Listeria|Acinetobacter|Mycobacterium|"
+    r"Candida|Aspergillus|Saccharomyces|Cryptococcus|Helicobacter|"
+    r"[ESPKBCA]\.\s?(?:coli|aureus|aeruginosa|pneumoniae|subtilis|albicans|"
+    r"epidermidis|faecalis|typhimurium|cerevisiae|niger))\b"
+)
+_CELL_LINE_PHRASE = re.compile(r"\bcell\s+lines?\b", re.IGNORECASE)
 _CELL_SOURCE = re.compile(
     r"\b(?:ATCC|American\s+Type\s+Culture\s+Collection|DSMZ|ECACC|European\s+"
     r"Collection\s+of\s+(?:Authenticated\s+)?Cell\s+Cultures|JCRB|RIKEN|NCCS|"
@@ -96,7 +121,8 @@ _ANIMAL_SUPPLIER = re.compile(
 # (display name, pattern). Patterns are deliberately specific.
 _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("GraphPad Prism", re.compile(r"\bGraph\s?Pad(?:\s+Prism)?\b|\bPrism\s+(?:v(?:ersion)?\.?\s*)?\d", re.IGNORECASE)),
-    ("ImageJ", re.compile(r"\bImage\s?J\b")),
+    # "ImageJ Fiji" and "Fiji (ImageJ)" are one program: reported once, as Fiji.
+    ("ImageJ", re.compile(r"(?<!Fiji )(?<!Fiji/)(?<!Fiji \()\bImage\s?J\b(?!\W{0,3}Fiji\b)")),
     ("Fiji", re.compile(r"\bFiji\b|\bFIJI\b")),
     ("FlowJo", re.compile(r"\bFlowJo\b", re.IGNORECASE)),
     ("SPSS", re.compile(r"\bSPSS\b")),
@@ -119,7 +145,7 @@ _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("BioRender", re.compile(r"\bBioRender\b", re.IGNORECASE)),
     ("NIS-Elements", re.compile(r"\bNIS[- ]Elements\b", re.IGNORECASE)),
     ("CompuSyn", re.compile(r"\bCompuSyn\b", re.IGNORECASE)),
-    ("Discovery Studio", re.compile(r"\bDiscovery\s+Studio\b")),
+    ("Discovery Studio", re.compile(r"\bDiscovery\s+Studio\b", re.IGNORECASE)),
     ("RDKit", re.compile(r"\bRDKit\b", re.IGNORECASE)),
     ("Biopython", re.compile(r"\bBiopython\b", re.IGNORECASE)),
     ("Meta-DiSc", re.compile(r"\bMeta[- ]DiSc\b", re.IGNORECASE)),
@@ -127,19 +153,25 @@ _SOFTWARE: List[Tuple[str, Pattern[str]]] = [
     ("ZEN", re.compile(r"\b(?i:zeiss)\s+(?i:zen)\b|\bZEN\s+(?:software|blue|black|lite|pro|\d)")),
     ("PyRx", re.compile(r"\bPyRx\b")),
     ("Schrödinger", re.compile(r"\bSchr(?:ö|o\u0308|[€¨]?o)dinger\b")),
-    ("UCSF Chimera", re.compile(r"\bUCSF\s+Chimera(?:X)?\b|\bChimeraX\b")),
+    ("UCSF Chimera", re.compile(r"\bUCSF\s+(?i:Chimera(?:X)?)\b|\bChimeraX\b")),
     ("VMD", re.compile(r"\bVMD\b")),
     ("AMBER", re.compile(r"\bAMBER\s*(?:\d{1,2}\b(?!\s*force)|software|package|suite|tools?\b)|\bAmberTools\b")),
     ("Open Babel", re.compile(r"\bOpen\s?Babel\b", re.IGNORECASE)),
     ("ChemDraw", re.compile(r"\bChemDraw\b", re.IGNORECASE)),
     ("LigPlot", re.compile(r"\bLigPlot\+?", re.IGNORECASE)),
     ("Bioconductor", re.compile(r"\bBioconductor\b")),
-    ("clusterProfiler", re.compile(r"\bclusterProfiler\b")),
+    ("clusterProfiler", re.compile(r"\bcluster\s?Profiler?\b", re.IGNORECASE)),
     ("ggplot2", re.compile(r"\bggplot2\b")),
     ("limma", re.compile(r"\b[Ll]imma\b")),
     ("survminer", re.compile(r"\bsurvminer\b")),
     ("DESeq2", re.compile(r"\bDESeq2\b")),
     ("edgeR", re.compile(r"\bedgeR\b")),
+    ("sva", re.compile(r"[\u201c\"']?\b[Ss]va\b[\u201d\"']?\s+(?:R\s+)?package\b|\bsva\s+\(v")),
+    ("ESPript", re.compile(r"\bESPript\b")),
+    ("Spectronaut", re.compile(r"\bSpectronaut\b")),
+    ("SoftWoRx", re.compile(r"\bSoftWoRx\b", re.IGNORECASE)),
+    ("Adobe Illustrator", re.compile(r"\bAdobe\s+Illustrator\b|\bIllustrator\s+(?:CC|CS\d?|\d)")),
+    ("CorelDRAW", re.compile(r"\bCorelDRAW\b", re.IGNORECASE)),
     ("Seurat", re.compile(r"\bSeurat\s+(?:package|R\b|v(?:ersion)?|\(|object)|\bthe\s+Seurat\b")),
 ]
 
@@ -149,8 +181,8 @@ _DATABASES: List[Tuple[str, Pattern[str]]] = [
     ("DAVID", re.compile(r"\bDAVID\s*(?:database|tool|bioinformatics|v(?:ersion)?\.?\s*\d|\d|\(|online|functional|platform|server|web|knowledge)")),
     ("STITCH", re.compile(r"\bSTITCH\s*(?:database|db\b|v(?:ersion)?\.?\s*\d|\d|\(|platform|tool|server)")),
     ("GeneCards", re.compile(r"\bGeneCards\b")),
-    ("SwissTargetPrediction", re.compile(r"\bSwiss\s?Target\s?Prediction\b")),
-    ("SwissADME", re.compile(r"\bSwissADME\b")),
+    ("SwissTargetPrediction", re.compile(r"\bSwiss[- ]?Target[- ]?Prediction\b", re.IGNORECASE)),
+    ("SwissADME", re.compile(r"\bSwiss[- ]?ADME\b", re.IGNORECASE)),
     ("SwissDock", re.compile(r"\bSwissDock\b")),
     ("KEGG", re.compile(r"\bKEGG\b|\bKyoto\s+Encyclopedia\s+of\s+Genes\s+and\s+Genomes\b")),
     ("UniProt", re.compile(r"\bUniProt(?:KB)?\b(?!\s*(?::|IDs?\b|accession|AC\b|entry|entries))")),
@@ -161,7 +193,7 @@ _DATABASES: List[Tuple[str, Pattern[str]]] = [
     ("Protein Data Bank", re.compile(
         r"\bProtein\s+Data\s+Bank\b|\bRCSB(?:\s+PDB)?\b"
         r"|\bthe\s+PDB\b(?!\s+(?:IDs?|codes?|files?|format|entry|entries|structures?)\b)")),
-    ("Gene Ontology", re.compile(r"\bGene\s+Ontology\b")),
+    ("Gene Ontology", re.compile(r"\bGene\s+Ontology\b", re.IGNORECASE)),
     ("The Cancer Genome Atlas", re.compile(r"\bThe\s+Cancer\s+Genome\s+Atlas\b|\bTCGA\b")),
     ("ADMETlab", re.compile(r"\bADMET?\s?[Ll]ab(?![a-z])")),
     ("cBioPortal", re.compile(r"\bcBioPortal\b")),
@@ -182,7 +214,20 @@ _DATABASES: List[Tuple[str, Pattern[str]]] = [
     ("ProTox", re.compile(r"\bProTox(?:-(?:II|3\.0|\d))?\b")),
     ("Venny", re.compile(r"\bVenny\b")),
     ("CB-Dock", re.compile(r"\bCB-Dock\d?\b")),
+    ("admetSAR", re.compile(r"\badmetSAR\b", re.IGNORECASE)),
+    ("DrugCentral", re.compile(r"\bDrugCentral\b")),
+    ("MSigDB", re.compile(r"\bMSigDB\b|\bMolecular\s+Signatures\s+Database\b", re.IGNORECASE)),
 ]
+
+# In a review, a summary table names the tools other people used. Its cells
+# arrive as fragments with no verb: "PubChem, GeneCards, STRING, GO, KEGG".
+_SENTENCE_LIKE = re.compile(
+    r"\b(?:was|were|is|are|been|we|using|used?|uses|utili[sz]e[sd]?|performed|conducted|"
+    r"extracted|accessed|"
+    r"analy[sz]ed|obtained|retrieved|downloaded|employed|generated|constructed|"
+    r"identified|searched|carried|applied|visuali[sz]ed|predicted|collected|"
+    r"screened|imported|calculated|drawn|prepared|assessed|evaluated)\b"
+)
 
 _FIX_ANTIBODY = (
     "Look the antibody up at https://www.antibodyregistry.org and add its "
@@ -218,6 +263,8 @@ class MissingRRID(Rule):
             findings.extend(self._antibody(sentence))
             findings.extend(self._cell_line(sentence))
             findings.extend(self._organism(sentence))
+        if doc.is_review:
+            sentences = [s for s in sentences if _SENTENCE_LIKE.search(s.text)]
         findings.extend(self._named(sentences, "Software", _SOFTWARE))
         findings.extend(self._named(sentences, "Database or web tool", _DATABASES))
         return findings
@@ -239,9 +286,10 @@ class MissingRRID(Rule):
         named = [m for m in mentions if not _ANTIBODY_WORD.match(m.group())]
         if not named:
             # Only the word "antibody": "primary antibodies for X (Abcam), Y (CST)".
-            if _RRID_ANTIBODY.search(text):
+            if _RRID_ANTIBODY.search(text) or not _ANTIBODY_DESCRIBED.search(text):
                 return []
-            return [self._make("Antibody", mentions[0], sentence, _FIX_ANTIBODY)]
+            return [self._make("Antibody", mentions[0], sentence, _FIX_ANTIBODY,
+                               what="Antibodies listed")]
         missing = []
         for i, mention in enumerate(named):
             stop = named[i + 1].start() if i + 1 < len(named) else len(text)
@@ -266,8 +314,11 @@ class MissingRRID(Rule):
         text = sentence.text
         if _RRID_CELL_LINE.search(text) or _CELLOSAURUS_ACCESSION.search(text):
             return []
-        source = _CELL_SOURCE.search(text)
+        source = _CELL_SOURCE.search(_STANDARD_NAME.sub(" ", text))
         if not source or not _CELL_WORD.search(text):
+            return []
+        source = _CELL_SOURCE.search(text, source.start()) or source
+        if _MICROBE.search(text) and not _CELL_LINE_PHRASE.search(text):
             return []
         return [self._make("Cell line", source, sentence, _FIX_CELL_LINE,
                            what="Cell line source ({match}) given")]

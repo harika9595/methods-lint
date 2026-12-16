@@ -1,7 +1,34 @@
 # Changelog
 
-## Unreleased
+## 0.1.0a3
 
+Fixes found by labelling 373 findings from 80 further papers by hand. This
+version has not been measured: those 80 papers were used to make the fixes,
+so they cannot test it fairly.
+
+- **ML001:** skipped for review articles, which name cell lines that other
+  people used. A surname before "et al." ("Chang et al.", "Delle Cave et
+  al.") and a short name inside an instrument's name ("EVOS FL Cell Imaging
+  System") are no longer read as cell lines.
+- **ML002:** in a review article, table cells that only list tools
+  ("PubChem, GeneCards, STRING, GO, KEGG") are no longer read as the
+  authors' own methods.
+- **ML002:** the word "antibodies" alone is flagged only where antibodies
+  are listed or sourced, not in a washing or staining step. Such findings
+  now read "Antibodies listed without an RRID."
+- **ML002:** "ATCC" inside the name of a standard, and a bacterial strain
+  from a culture collection, are no longer read as a cell line source.
+- **ML002:** "ImageJ Fiji" is reported once, as Fiji.
+- **ML002:** recognises ESPript, Spectronaut, SoftWoRx, Adobe Illustrator,
+  CorelDRAW, admetSAR, DrugCentral, sva and MSigDB, and more spellings of
+  SwissTargetPrediction, SwissADME, UCSF Chimera, clusterProfiler, Gene
+  Ontology and Discovery Studio.
+- **ML003:** a paper that states "No animals were used" is not treated as an
+  animal study.
+- **ML003:** a database or dataset about cell lines (DrugCombDB, CCLE) is
+  not treated as cell culture.
+- **ML003:** the sex of the animals is not asked for when the methods
+  describe only embryos or larvae.
 - **Evaluation:** `labelling.py fresh` runs the installed version on papers
   that no earlier labelling sheet used, so a later version can be measured on
   papers it has not seen.

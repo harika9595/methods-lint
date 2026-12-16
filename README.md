@@ -48,6 +48,9 @@ How far to trust these figures:
   of the paper's text, not from reading each paper in full.
 - Findings marked unsure (12 in the second round) are left out of the
   percentages.
+- Version 0.1.0a3 contains fixes that came from the second round's labels
+  (see the changelog). It has not been measured, and every paper in the
+  collection has now been used, so measuring it needs new papers.
 
 Most wrong findings in the second round had one cause: the text was about
 work the authors did not do themselves. One review article's summary tables

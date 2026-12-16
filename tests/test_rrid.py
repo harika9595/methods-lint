@@ -15,7 +15,7 @@ def lint(text):
     [
         # antibodies: a named antibody plus a supplier or catalogue number
         ("Membranes were probed with anti-β-actin (Abcam, ab8227).", "Antibody"),
-        ("Primary antibodies against Bax (Cell Signaling Technology, #2772) were used.", "Antibody"),
+        ("Primary antibodies against Bax (Cell Signaling Technology, #2772) were used.", "Antibodies listed"),
         ("Sections were stained with anti-Ki67 antibody (cat. no. 9129).", "Antibody"),
         ("HRP-conjugated anti-rabbit IgG was purchased from Santa Cruz.", "Antibody"),
         # cell lines: a repository named in the same sentence
@@ -267,3 +267,104 @@ def test_tools_missed_in_the_first_labelled_sample(text, expected):
 )
 def test_words_that_only_look_like_those_tools(text):
     assert lint(text) == []
+
+
+def messages(text, **kwargs):
+    doc = Document(source="test", text=text, sentences=split_sentences(text), **kwargs)
+    return [f.message for f in MissingRRID().check(doc)]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # the word "antibodies" in a washing step; the supplier is the cytometer's
+        "After the removal of unbound antibodies by extensive washing, the fluorescence "
+        "was measured by a flow cytometer (BD Biosciences, San Jose, CA).",
+        # a staining procedure; the catalogue number belongs to a blocking reagent
+        "For antibody staining, cells were incubated with Fc block (BioLegend, 422302) "
+        "and then incubated with antibodies in ice-cold buffer.",
+    ],
+)
+def test_the_bare_word_antibody_needs_a_description(text):
+    assert not any("ntibod" in m for m in messages(text))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Cells were analysed with the following antibody and stain panel: CD3-BV510 "
+        "(BioLegend, 317332) and CD31-PE-Cy7 (BioLegend, 303118).",
+        "Monoclonal antibodies to DUSP1, phospho-JNK and JNK were purchased from Santa Cruz Biotechnology.",
+        "The antibodies included ACSL4 (22401-1-AP, Proteintech, 1:8000) and GPX4 (30388-1-AP, Proteintech).",
+        "The secondary antibody Alexafluor 488 was from Invitrogen (Carlsbad, CA).",
+        "SLC7A11 (1:200, HA) and ETS2 (1:200, Proteintech) primary antibodies were diluted in 3% BSA.",
+        "Proteins were measured using p44/42 MAPK (Cell Signaling Technology, 9102) rabbit mAb.",
+    ],
+)
+def test_lists_of_antibodies_named_by_target_are_flagged(text):
+    assert messages(text) == ["Antibodies listed without an RRID."]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        # ATCC inside the name of a standard
+        "The COS-7 cell line was authenticated by STR profiling (ANSI/ATCC ASN-0002-2011).",
+        # a bacterial strain is not a cell line
+        "Staphylococcus aureus cells (ATCC; 25,923) were incubated in tryptic soy broth.",
+    ],
+)
+def test_standards_and_bacterial_strains_are_not_cell_line_sources(text):
+    assert messages(text) == []
+
+
+def test_cell_line_source_beside_a_standard_is_still_flagged():
+    text = "COS-7 cells were obtained from ATCC and authenticated (ANSI/ATCC ASN-0002-2011)."
+    assert messages(text) == ["Cell line source (ATCC) given without an RRID."]
+
+
+@pytest.mark.parametrize(
+    "text, name",
+    [
+        ("The graphic was prepared on the ESPript 3.0 server.", "ESPript"),
+        ("Data were searched using Spectronaut (v.18.7; Biognosys).", "Spectronaut"),
+        ("Images were deconvoluted using SoftWorx (Applied Precision).", "SoftWoRx"),
+        ("Illustrations were created using Adobe Illustrator 26.0.2.", "Adobe Illustrator"),
+        ("Figures were assembled in CorelDraw Graphics Suite 2023.", "CorelDRAW"),
+        ("ADME properties were predicted with the admetSAR 2.0 server.", "admetSAR"),
+        ("Targets were taken from DrugCentral (Ursu et al., 2017).", "DrugCentral"),
+        ("Batch effects were removed with the “Sva” package in R.", "sva"),
+        ("Gene sets were taken from the MsigDB database.", "MSigDB"),
+        ("SMILES were uploaded to the “Swiss-Target Prediction” server.", "SwissTargetPrediction"),
+        ("The Swiss-ADME web tool was used.", "SwissADME"),
+        ("Docking was inspected in UCSF CHIMERA (version 1.16).", "UCSF Chimera"),
+        ("Enrichment was run with the R package clusterProfile.", "clusterProfiler"),
+        ("Enrichment profiling for gene ontology (GO) terms was performed.", "Gene Ontology"),
+        ("Renderings were generated with discovery studio.", "Discovery Studio"),
+    ],
+)
+def test_more_tools_and_spellings_are_recognised(text, name):
+    assert any(f"({name})" in m for m in messages(text)), messages(text)
+
+
+def test_imagej_fiji_is_one_program():
+    assert messages("Images were processed using ImageJ Fiji (https://fiji.sc/).") == [
+        "Software (Fiji) named without an RRID."
+    ]
+    assert messages("Images were processed using Fiji (ImageJ).") == [
+        "Software (Fiji) named without an RRID."
+    ]
+    assert messages("Band intensity was measured with ImageJ.") == [
+        "Software (ImageJ) named without an RRID."
+    ]
+
+
+def test_table_cells_in_a_review_are_not_the_authors_tools():
+    text = (
+        "PubChem, GeneCards, STRING, TCMSP, Cytoscape, GO, KEGG. "
+        "Molecular docking (AutoDock); MD simulation. "
+        "The meta-analysis was performed using Meta-DiSc 1.4."
+    )
+    assert messages(text, is_review=True) == ["Software (Meta-DiSc) named without an RRID."]
+    # in a research paper the same fragments are still read
+    assert len(messages(text)) > 1

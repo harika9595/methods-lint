@@ -44,6 +44,14 @@ class ProblematicCellLine(Rule):
             return False, "cell line data not installed; run `methods-lint update-data`"
         return True, ""
 
+    def applies(self, doc: Document) -> Tuple[bool, str]:
+        if doc.is_review:
+            return False, (
+                "a review article names cell lines that other people used, "
+                "not the authors' own"
+            )
+        return True, ""
+
     def check(self, doc: Document) -> List[Finding]:
         if self._index is None:
             return []
@@ -115,6 +123,14 @@ _QUANTITY = re.compile(
 )
 _CELLS_NEXT = re.compile(r"^\W{0,3}(?:\w+\W+)?(?:cells?|cell\s+lines?)\b", re.IGNORECASE)
 _CELL_LINE_BEFORE = re.compile(r"\bcell\s+lines?\W{0,3}$", re.IGNORECASE)
+# "Delle Cave et al.", "Chang et al.": a surname, not a cell line.
+_ET_AL_NEXT = re.compile(r"^\s*(?:and\s+[A-Z][\w'-]+\s*)?et\s+al\b", re.IGNORECASE)
+# "EVOS FL Cell Imaging System", "FL cell sorter": part of an instrument's name.
+_INSTRUMENT_NEXT = re.compile(
+    r"^\W{0,3}cell\s+(?:imaging|sorters?|sorting|counters?|counting|analy[sz]ers?|"
+    r"systems?|stations?|imagers?)\b",
+    re.IGNORECASE,
+)
 
 
 def _plausible(surface: str, key: str, sentence: str, start: int, end: int) -> bool:
@@ -123,6 +139,8 @@ def _plausible(surface: str, key: str, sentence: str, start: int, end: int) -> b
     if not any(ch.isupper() for ch in surface):
         return False
     if _QUANTITY.match(surface):
+        return False
+    if _ET_AL_NEXT.match(sentence[end:]) or _INSTRUMENT_NEXT.match(sentence[end:]):
         return False
     # Very short names (KB, H2) must sit right next to "cells" / "cell line".
     if len(key) <= 3:

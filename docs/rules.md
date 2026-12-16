@@ -33,13 +33,18 @@ either replace the line or state its true identity in the manuscript.
 - Other short or purely alphabetic names (`WISH`, `Chang`) need a
   cell-culture word (`cells`, `cell line`, `monolayers`, `ATCC`, ...) within
   60 characters.
+- A name followed by "et al." is a surname ("Chang et al."), and a short
+  name followed by "Cell Imaging System", "cell sorter" and the like is part
+  of an instrument's name. Neither is flagged.
 - Each cell line is reported once per document.
 - Severity follows the Cellosaurus note. Contaminated or misidentified lines
   are a `warning`. Lines noted as misclassified (HepG2, for example), or as
   only possibly or partially affected, are `info`.
 
 **What it does not do.** It does not flag cell lines that are fine, and it
-does not check whether authentication or mycoplasma testing is reported.
+does not check whether authentication or mycoplasma testing is reported. It
+does not run on a review article, which names cell lines that other people
+used; the report says the rule was skipped.
 
 **Needs.** The Cellosaurus index built by `methods-lint update-data`. Without
 it the rule is skipped and the report says so.
@@ -86,14 +91,14 @@ CellProfiler, OriginPro, SAS, Stata, R, Image Lab, Image-Pro Plus, FACSDiva, Cel
 ModFit, Cytoscape, PyMOL, AutoDock, GROMACS, SnapGene, BioRender, CompuSyn,
 Discovery Studio, PyRx, Schrödinger, UCSF Chimera, VMD, AMBER, Open Babel,
 ChemDraw, LigPlot, Bioconductor, clusterProfiler, ggplot2, limma, DESeq2,
-edgeR, Seurat.
+edgeR, Seurat, sva, ESPript, Spectronaut, SoftWoRx, Adobe Illustrator, CorelDRAW.
 
 **Databases and web tools recognised:** STRING, DAVID, STITCH, GeneCards,
 SwissTargetPrediction, SwissADME, SwissDock, KEGG, UniProt, PubChem, DrugBank,
 ChEMBL, BindingDB, Protein Data Bank, cBioPortal, GEPIA, UALCAN, Kaplan-Meier
 Plotter, Human Protein Atlas, Gene Expression Omnibus, DisGeNET, OMIM,
 Therapeutic Target Database, TCMSP, PharmMapper, Metascape, Enrichr, ShinyGO,
-pkCSM, ProTox, Venny, CB-Dock.
+pkCSM, ProTox, Venny, CB-Dock, admetSAR, DrugCentral, MSigDB.
 
 To add a program, database or supplier, see
 [CONTRIBUTING.md](../CONTRIBUTING.md); the lists live in
@@ -105,6 +110,11 @@ To add a program, database or supplier, see
 - It does not flag an antibody or cell line that is mentioned with no
   supplier, catalogue number or repository at all. That missing detail is
   not checked yet.
+- In a review article, a fragment with no verb ("PubChem, GeneCards, STRING,
+  GO, KEGG") is taken to be a cell of a summary table and is not read for
+  programs and databases.
+- A bacterial or fungal strain from a culture collection is not a cell line
+  and is not flagged.
 
 ## ML003: rigor-statements
 
@@ -160,6 +170,11 @@ the suggestions point to the matching ARRIVE 2.0 items.
 - Authentication is asked for whenever cell culture is described. For
   primary cells it does not apply in the same way; treat that finding as a
   prompt.
+- A paper that states "No animals were used" is not treated as an animal
+  study, and a database or dataset about cell lines (CCLE, DrugCombDB) is
+  not treated as cell culture.
+- The sex of the animals is not asked for when the methods describe only
+  embryos or larvae.
 - A review article is not checked. A paper is taken to be a review when its
   first page carries the label "REVIEW", when its abstract says so ("the aim
   of this review", "systematic review", "meta-analysis"), or when its methods

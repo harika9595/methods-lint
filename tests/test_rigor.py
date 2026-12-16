@@ -209,3 +209,40 @@ def test_randomisation_of_embryos_counts():
         "assign the order in which the rows of embryos were plated."
     )
     assert "how animals were allocated to groups (randomisation)" not in missing(lint(methods))
+
+
+def test_a_paper_that_says_no_animals_were_used_is_not_an_animal_study():
+    assert lint("No animals were used.") == []
+    # the statement can sit anywhere in the paper
+    assert lint("Animal experiments followed the protocol.",
+                rest="No animals were used in this work.") == []
+
+
+def test_no_animals_were_excluded_is_still_an_animal_study():
+    text = ANIMAL + " No animals were excluded from the analysis."
+    assert "blinding" in missing(lint(text))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "The model was developed using the DrugCombDB database, which includes cancer "
+        "drug combinations tested on various cancer cell lines (Liu et al., 2020).",
+        "We downloaded gene expression profiles of cell lines from the Cancer Cell Line "
+        "Encyclopedia database (CCLE).",
+    ],
+)
+def test_data_about_cell_lines_is_not_cell_culture(text):
+    assert lint(text) == []
+
+
+def test_sex_is_not_asked_of_embryos_and_larvae():
+    text = "Zebrafish were injected at the one-cell stage and embryos were imaged at 3 dpf."
+    reported = missing(lint(text))
+    assert "the sex of the animals" not in reported
+    assert "how the sample size was decided" in reported
+
+
+def test_sex_is_still_asked_when_mammals_are_described():
+    text = "Mice were injected with the compound. Embryos were collected at day 12."
+    assert "the sex of the animals" in missing(lint(text))

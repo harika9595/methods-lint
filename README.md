@@ -4,9 +4,9 @@ An offline linter for the methods section of biomedical manuscripts. It reads
 a `.docx`, `.pdf`, `.txt` or `.md` file, finds the methods section and reports
 reporting problems with the sentence each one came from.
 
-**Status: alpha.** Three rules work today. A first hand-labelled check on 30
-papers is reported under [Accuracy](#accuracy). It is small, so treat every
-finding as a prompt to check, not a verdict.
+**Status: alpha.** Three rules work today. Two hand-labelled checks, on 30
+and 80 papers, are reported under [Accuracy](#accuracy). About 13% of the
+findings were wrong, so treat every finding as a prompt to check, not a verdict.
 
 | Rule | Name | What it flags | Status |
 |---|---|---|---|
